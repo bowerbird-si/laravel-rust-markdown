@@ -24,7 +24,7 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 68
+count = 70
 source = "self"
 
 [parity]
@@ -71,7 +71,7 @@ id = "config.commonmark"
 upstream = "commonmark enable_em, enable_strong, use_asterisk, use_underscore, and unordered_list_markers"
 status = "diverged"
 reason = "Comrak cannot use non-CommonMark bullet markers or change delimiter matching rules. For example, with strong disabled, ***x*** renders as <em>**x**</em> instead of literal ***x***."
-tests = ["conformance/cases/config.json#disabled-asterisk", "conformance/cases/config.json#disabled-underscore", "conformance/cases/config.json#disabled-em", "conformance/cases/config.json#disabled-strong", "conformance/cases/config.json#disabled-strong-mixed", "conformance/cases/config.json#list-markers", "conformance/cases/config.json#custom-list-marker", "conformance/cases/config.json#default-nesting-disabled-bullets"]
+tests = ["conformance/cases/config.json#disabled-asterisk", "conformance/cases/config.json#disabled-underscore", "conformance/cases/config.json#disabled-em", "conformance/cases/config.json#disabled-strong", "conformance/cases/config.json#disabled-strong-mixed", "conformance/cases/config.json#list-markers", "conformance/cases/config.json#custom-list-marker", "conformance/cases/config.json#default-nesting-disabled-bullets", "conformance/cases/config.json#disabled-parent-enabled-child-list"]
 
 [[ability]]
 id = "config.max-nesting-level"
@@ -93,7 +93,7 @@ id = "config.table-autocompletion-budget"
 upstream = "table.max_autocompleted_cells stops rendering rows once the table exceeds its budget for missing cells"
 status = "diverged"
 reason = "Rust truncates the first over-budget row and those after it, subject to Comrak's independent parser-wide autocell cap. The port enforces the application limit before retaining rows in the owned document, not before Comrak allocates them."
-tests = ["conformance/cases/config.json#table-autocompletion-budget", "conformance/cases/config.json#table-autocompletion-budget-zero"]
+tests = ["conformance/cases/config.json#table-autocompletion-budget", "conformance/cases/config.json#table-autocompletion-budget-zero", "conformance/cases/config.json#table-adjacent-pipes-zero-budget"]
 
 [[ability]]
 id = "config.slug-normalizer"

@@ -187,6 +187,30 @@
         }
       },
       "passes": 1
+    },
+    {
+      "id": "disabled-parent-enabled-child-list",
+      "fn": "convert",
+      "input": "- first\n  + second",
+      "config": {
+        "commonmark": {
+          "unordered_list_markers": [
+            "+"
+          ]
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "table-adjacent-pipes-zero-budget",
+      "fn": "convert",
+      "input": "| a | b | c |\n| - | - | - |\n|left||right|\n|left||\n\n| d | e |\n| - | - |\n|||\n||",
+      "config": {
+        "table": {
+          "max_autocompleted_cells": 0
+        }
+      },
+      "passes": 1
     }
   ]
 }

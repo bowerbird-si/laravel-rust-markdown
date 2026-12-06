@@ -151,6 +151,18 @@
             "out": [
                 "<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>first</td>\n<td></td>\n<td>explicit</td>\n</tr>\n</tbody>\n</table>\n<table>\n<thead>\n<tr>\n<th>d</th>\n<th>e</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>second</td>\n<td>valid</td>\n</tr>\n</tbody>\n</table>\n"
             ]
+        },
+        {
+            "id": "disabled-parent-enabled-child-list",
+            "out": [
+                "<p>- first</p>\n<ul>\n<li>second</li>\n</ul>\n"
+            ]
+        },
+        {
+            "id": "table-adjacent-pipes-zero-budget",
+            "out": [
+                "<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>left</td>\n<td></td>\n<td>right</td>\n</tr>\n</tbody>\n</table>\n<table>\n<thead>\n<tr>\n<th>d</th>\n<th>e</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td></td>\n<td></td>\n</tr>\n</tbody>\n</table>\n"
+            ]
         }
     ]
 }

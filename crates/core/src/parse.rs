@@ -76,13 +76,22 @@ fn trim_tables(root: Parsed<'_>, limit: usize) {
         let mut row = table.first_child().and_then(|header| header.next_sibling());
         while let Some(current) = row {
             row = current.next_sibling();
-            let missing = current
-                .children()
-                .filter(|cell| {
-                    let pos = cell.data.borrow().sourcepos;
-                    pos.end.column < pos.start.column
-                })
-                .count();
+            let mut prev_end = 0usize;
+            let mut missing = 0usize;
+            for (index, cell) in current.children().enumerate() {
+                let pos = cell.data.borrow().sourcepos;
+                // In Comrak's table parser, every parsed cell k > 0 starts at least two columns
+                // past cell k-1's end (past the separating pipe), whereas synthesized cells all
+                // receive `start = prev_end + 1` and `end = prev_end`. Cell 0 is always parsed.
+                if index > 0
+                    && prev_end.checked_add(1) == Some(pos.start.column)
+                    && pos.end.column == prev_end
+                {
+                    missing += 1;
+                } else {
+                    prev_end = pos.end.column;
+                }
+            }
             if let Some(next) = remaining.checked_sub(missing) {
                 remaining = next;
             } else {
@@ -156,8 +165,8 @@ fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeM
     if c.max_nesting_level == usize::MAX && c.commonmark.unordered_list_markers == ['-', '+', '*'] {
         return edits;
     }
-    let mut pending = vec![(root, 0usize, false, None)];
-    while let Some((node, depth, rejected_list, flatten_column)) = pending.pop() {
+    let mut pending = vec![(root, 0usize, false, false, None)];
+    while let Some((node, depth, over_nesting_item, disallowed_marker_item, flatten_column)) = pending.pop() {
         let ast = node.data.borrow();
         let mut next = depth;
 
@@ -187,25 +196,32 @@ fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeM
                 next = next.saturating_add(1);
             }
             NodeValue::List(list) => {
-                let rejected = depth >= c.max_nesting_level
-                    || (list.list_type == ListType::Bullet
-                        && !c
-                            .commonmark
-                            .unordered_list_markers
-                            .contains(&char::from(list.bullet_char)));
+                let over_nesting = depth >= c.max_nesting_level;
+                let disallowed_marker = list.list_type == ListType::Bullet
+                    && !c
+                        .commonmark
+                        .unordered_list_markers
+                        .contains(&char::from(list.bullet_char));
                 next = next.saturating_add(1);
                 pending.extend(node.children().enumerate().map(|(index, child)| {
+                    let item_over_nesting = over_nesting || (index != 0 && next >= c.max_nesting_level);
+                    let child_depth = if disallowed_marker && !item_over_nesting {
+                        depth
+                    } else {
+                        next
+                    };
                     (
                         child,
-                        next,
-                        rejected || (index != 0 && next >= c.max_nesting_level),
+                        child_depth,
+                        item_over_nesting,
+                        disallowed_marker && !item_over_nesting,
                         flatten_column,
                     )
                 }));
                 continue;
             }
             NodeValue::Item(_) | NodeValue::TaskItem(_) => {
-                if rejected_list {
+                if over_nesting_item || disallowed_marker_item {
                     let baseline = flatten_column.unwrap_or(ast.sourcepos.start.column);
                     if let Some(offset) = lines.offset(ast.sourcepos.start) {
                         let marker = lines.source.as_bytes()[offset..]
@@ -217,7 +233,7 @@ fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeM
                         {
                             edits.insert(offset + marker, "\\".into());
                             let indentation = ast.sourcepos.start.column.saturating_sub(baseline);
-                            if indentation != 0 && c.max_nesting_level != usize::MAX {
+                            if over_nesting_item && indentation != 0 && c.max_nesting_level != usize::MAX {
                                 // Comrak trims continuation indentation before inline parsing.
                                 // Preserve the whitespace beyond the first flattened list marker.
                                 let whitespace = "&#32;".repeat(indentation);
@@ -228,11 +244,20 @@ fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeM
                             }
                         }
                     }
-                    // Protect nested markers too when the containing list is rejected.
-                    pending.extend(
-                        node.children()
-                            .map(|child| (child, c.max_nesting_level, false, Some(baseline))),
-                    );
+                    if over_nesting_item {
+                        // Flatten nested containers under an over-depth list item.
+                        pending.extend(
+                            node.children()
+                                .map(|child| (child, c.max_nesting_level, false, false, Some(baseline))),
+                        );
+                    } else {
+                        // A disabled parent bullet does not consume a nesting level and must
+                        // leave enabled child markers (e.g. `+` under disabled `-`) intact.
+                        pending.extend(
+                            node.children()
+                                .map(|child| (child, depth, false, false, flatten_column)),
+                        );
+                    }
                     continue;
                 }
                 next = next.saturating_add(1);
@@ -262,7 +287,7 @@ fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeM
         pending.extend(
             node.children()
                 .filter(|child| child.data.borrow().value.block())
-                .map(|child| (child, next, false, flatten_column)),
+                .map(|child| (child, next, false, false, flatten_column)),
         );
     }
     edits

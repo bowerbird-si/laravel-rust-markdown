@@ -239,13 +239,13 @@ impl Engine for CommonMarkCompiler {
         }
         let file = template.finder().find(template.name()).map_err(view_error)?;
         if file.is_embedded() {
-            let source = template.source()?;
+            let source = file.contents().map_err(view_error)?;
             return self
-                .compile_content(template.path(), &source, None)
+                .compile_content(&file.path, &source, None)
                 .map(Html::raw)
                 .map_err(view_error);
         }
-        let path = std::path::absolute(template.path()).map_err(view_error)?;
+        let path = std::path::absolute(&file.path).map_err(view_error)?;
         let (parent, filename) = split_file_path(&path).map_err(view_error)?;
         let directory = confined_dir(parent, false).map_err(view_error)?;
         let source = open_regular(&directory, filename).map_err(view_error)?;
