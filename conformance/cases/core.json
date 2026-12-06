@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "id": "facade-foo",
+      "fn": "convert",
+      "input": "foo",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "empty",
+      "fn": "convert",
+      "input": "",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "blocks-and-inlines",
+      "fn": "convert",
+      "input": "# Header\n\n> Quoted *em* & **strong**\n>\n> 3. x\n> 4. y\n\n---\n\n``a & b``  \nline\n\n```rust info\n<x> &\n```",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "escapes-and-alt",
+      "fn": "convert",
+      "input": "\"double\" 'single' &amp; &lt;\n\n![*A* `B` & \"C\"](/élan?q=x&v=y \"a 'quote'\")",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "references",
+      "fn": "convert",
+      "input": "[read][id] and <https://example.com>\n\n[id]: /a \"A\"",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "tight-and-loose-lists",
+      "fn": "convert",
+      "input": "- one\n  - nested\n- two\n\n  second paragraph\n\n- three",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "table-alignment",
+      "fn": "convert",
+      "input": "| left | center | right | none |\n| :-- | :-: | --: | --- |\n| a | *b* | c | d |",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "table-empty-body",
+      "fn": "convert",
+      "input": "| header |\n| ------ |",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "separator-custom",
+      "fn": "convert",
+      "input": "a\nb  \nc\n\n> q\n>\n> - r\n> - s\n\nend",
+      "config": {
+        "renderer": {
+          "block_separator": "|",
+          "inner_separator": "~",
+          "soft_break": "+"
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "separator-table",
+      "fn": "convert",
+      "input": "a | b\n- | -\nc | d",
+      "config": {
+        "renderer": {
+          "block_separator": "|",
+          "inner_separator": "~",
+          "soft_break": "+"
+        }
+      },
+      "passes": 1
+    }
+  ]
+}

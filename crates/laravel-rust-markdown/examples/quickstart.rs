@@ -1,5 +1,9 @@
-//! Quick start: the README shows this program, and CI builds and runs it.
+//! Convert a short Markdown document with Laravel Markdown defaults.
 
-fn main() {
-    println!("laravel-rust-markdown {}", laravel_rust_markdown::version());
+use laravel_rust_markdown::{Markdown, MarkdownError};
+
+fn main() -> Result<(), MarkdownError> {
+    let html = Markdown::convert_default("# Hello\n\nA **CommonMark** document.")?;
+    print!("{html}");
+    Ok(())
 }

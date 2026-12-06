@@ -1,0 +1,112 @@
+{
+  "cases": [
+    {
+      "id": "nest-quote",
+      "fn": "convert",
+      "input": "> > nested\n> > again\n>\n> outer",
+      "config": {
+        "max_nesting_level": 1
+      },
+      "passes": 1
+    },
+    {
+      "id": "nest-list",
+      "fn": "convert",
+      "input": "- outer\n  - nested\n    - deepest\n- end",
+      "config": {
+        "max_nesting_level": 2
+      },
+      "passes": 1
+    },
+    {
+      "id": "nest-mixed",
+      "fn": "convert",
+      "input": "> - item\n>   - nested\n> - next",
+      "config": {
+        "max_nesting_level": 2
+      },
+      "passes": 1
+    },
+    {
+      "id": "disabled-asterisk",
+      "fn": "convert",
+      "input": "*em* **strong** _em_ __strong__",
+      "config": {
+        "commonmark": {
+          "use_asterisk": false
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "disabled-underscore",
+      "fn": "convert",
+      "input": "*em* **strong** _em_ __strong__",
+      "config": {
+        "commonmark": {
+          "use_underscore": false
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "disabled-em",
+      "fn": "convert",
+      "input": "*em* **strong** _em_ __strong__",
+      "config": {
+        "commonmark": {
+          "enable_em": false
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "disabled-strong",
+      "fn": "convert",
+      "input": "*em* **strong** _em_ __strong__",
+      "config": {
+        "commonmark": {
+          "enable_strong": false
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "disabled-strong-mixed",
+      "fn": "convert",
+      "input": "***x***",
+      "config": {
+        "commonmark": {
+          "enable_strong": false
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "list-markers",
+      "fn": "convert",
+      "input": "- dash\n\n+ plus\n\n* star",
+      "config": {
+        "commonmark": {
+          "unordered_list_markers": [
+            "+"
+          ]
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "custom-list-marker",
+      "fn": "convert",
+      "input": "~ item\n~ next",
+      "config": {
+        "commonmark": {
+          "unordered_list_markers": [
+            "~"
+          ]
+        }
+      },
+      "passes": 1
+    }
+  ]
+}

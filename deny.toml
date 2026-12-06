@@ -6,19 +6,44 @@ yanked = "deny"
 
 [licenses]
 version = 2
-# CDLA-Permissive-2.0 covers the root certificate data (webpki-root-certs) the framework's HTTP client uses;
-# BSL-1.0 (Boost) covers xxhash-rust, which the Redis client uses.
 allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC",
-         "Unicode-3.0", "Zlib", "CC0-1.0", "MPL-2.0", "CDLA-Permissive-2.0", "BSL-1.0"]
+         "Unicode-3.0", "Zlib", "CC0-1.0"]
 confidence-threshold = 0.9
 # finl_unicode (pulled in by oxblade through comrak) adds the Unicode data licence to its own.
 [[licenses.exceptions]]
 name = "finl_unicode"
 allow = ["Unicode-DFS-2016"]
 
+# Platform-specific root certificate data from the framework's HTTP client.
+[[licenses.exceptions]]
+name = "webpki-root-certs"
+allow = ["CDLA-Permissive-2.0"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+
+# Already-required parallel versions in the framework, OS and macro stacks.
+# These exceptions only affect duplicate-version reporting, not advisories,
+# licenses or sources. A new locked version reopens the duplicate check.
+skip = [
+    { name = "comrak", version = "=0.57.0", reason = "Required by oxblade through laravel-rust-format-core" },
+    { name = "getrandom", version = "=0.2.17", reason = "Required by ring in the framework TLS stack" },
+    { name = "getrandom", version = "=0.3.4", reason = "Required by rand 0.9 and ulid" },
+    { name = "io-lifetimes", version = "=2.0.4", reason = "Required by the cap-std stack" },
+    { name = "jiff", version = "=0.2.46", reason = "Used by the framework scheduler alongside its main time API" },
+    { name = "jiff-core", version = "=0.1.8", reason = "Part of the jiff 0.2 line" },
+    { name = "jiff-tzdb", version = "=0.1.10", reason = "Timezone data for the jiff 0.2 line" },
+    { name = "jiff-tzdb-platform", version = "=0.1.3", reason = "Platform timezone data for the jiff 0.2 line" },
+    { name = "num-bigint", version = "=0.4.8", reason = "Required by bigdecimal in the framework" },
+    { name = "r-efi", version = "=5.3.0", reason = "Platform support for getrandom 0.3" },
+    { name = "rand_core", version = "=0.9.5", reason = "Required by rand 0.9 and ulid" },
+    { name = "syn", version = "=2.0.119", reason = "Used alongside syn 3 by build-time macro dependencies" },
+    { name = "tower-http", version = "=0.6.11", reason = "Required by the framework HTTP stack alongside the reqwest version" },
+    { name = "windows-link", version = "=0.2.1", reason = "Windows bindings in the framework dependency graph" },
+    { name = "windows-sys", version = "=0.52.0", reason = "Windows bindings in the framework dependency graph" },
+    { name = "windows-sys", version = "=0.61.2", reason = "Windows bindings in the framework dependency graph" },
+]
 
 [sources]
 unknown-registry = "deny"

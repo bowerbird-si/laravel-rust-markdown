@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "id": "smart-punct",
+      "fn": "convert",
+      "input": "'A', 'B', and 'C' are letters. \"Yes\"... -- ---",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "table",
+          "smart_punct"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "gfm",
+      "fn": "convert",
+      "input": "~one~ and ~~two~~\n\n- [x] yes\n- [ ] no\n\nhttps://example.com and www.example.com",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "github_flavored_markdown"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "bookstack",
+      "fn": "bookstack",
+      "input": "<div data-keep=\"yes\">raw</div>\n\n~first~ and ~~second~~\n\n- [x] checked\n- [ ] open\n- ordinary\n  - [x] nested",
+      "config": {
+        "html_input": "allow",
+        "extensions": [
+          "commonmark_core",
+          "table",
+          "task_list",
+          "strikethrough"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "task-empty-and-loose",
+      "fn": "convert",
+      "input": "- [ ]\n- [X] two\n\n  body",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "task_list"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "footnotes",
+      "fn": "convert",
+      "input": "A[^x], B[^y], again[^x].\n\n[^x]: *note*\n\n[^y]: second\n\n    more",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "footnote"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "heading-default",
+      "fn": "convert",
+      "input": "# Hello *world*!\n\n## Hello world!\n\n### Café & résumé\n\n# 中文",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "heading_permalink"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "heading-prefix-and-limit",
+      "fn": "convert",
+      "input": "# Éclair\n\n# Éclair\n\n# Écl\n\n# Живой",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "heading_permalink"
+        ],
+        "slug_normalizer": {
+          "prefix": "Pré ",
+          "max_length": 6
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "heading-unique-document",
+      "fn": "convert",
+      "input": "# Repeat\n\n# Repeat",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "heading_permalink"
+        ],
+        "slug_normalizer": {
+          "unique": "document",
+          "max_length": 0
+        }
+      },
+      "passes": 2
+    },
+    {
+      "id": "heading-unique-environment",
+      "fn": "convert",
+      "input": "# Repeat\n\n# Repeat",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "heading_permalink"
+        ],
+        "slug_normalizer": {
+          "unique": "environment",
+          "max_length": 0
+        }
+      },
+      "passes": 2
+    },
+    {
+      "id": "heading-unique-none",
+      "fn": "convert",
+      "input": "# Repeat\n\n# Repeat",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "heading_permalink"
+        ],
+        "slug_normalizer": {
+          "unique": false,
+          "max_length": 0
+        }
+      },
+      "passes": 2
+    }
+  ]
+}

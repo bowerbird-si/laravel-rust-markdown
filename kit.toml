@@ -29,10 +29,26 @@ scorecard_badge = false         # true once an OpenSSF Scorecard report is publi
 
 [ci]
 services = []                   # postgres, redis, mysql: started by `kit ci` in CI
-run_examples = []               # examples to run, not just build
+run_examples = ["quickstart"]               # examples to run, not just build
 
 [ci.env]
 # TEST_DATABASE_URL = "{postgres_url}"
 
 [ci.skip]
 # step = "Why this step doesn't apply, in a sentence."
+
+[[readme.related]]
+package = "laravel-rust-purifier"
+why = "Sanitize HTML rendered from untrusted Markdown"
+
+[[readme.related]]
+package = "oxblade"
+why = "Render Blade templates and Markdown directives"
+
+[[readme.related]]
+package = "oxblade-icons"
+why = "Use SVG icon components in Blade views"
+
+[[readme.related]]
+package = "oxshelf"
+why = "Publish Markdown pages in a Rust documentation application"

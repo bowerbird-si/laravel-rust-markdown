@@ -20,3 +20,8 @@ scripts/kit parity check     # fails if the committed fixtures differ from what 
 ```
 
 Never edit a fixture by hand. The php-parity skill describes cases, diffs and differences from PHP.
+
+The core Rust tests compare the format and configuration groups by case ID. The Laravel integration test
+uses the plain and Blade view fixtures and records the PHP-template divergence.
+The BookStack consumer case reproduces the v26.09.3 converter's renderer settings
+using League's public API. The lock file selects one League version for all cases.

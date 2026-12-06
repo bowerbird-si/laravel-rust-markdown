@@ -9,3 +9,5 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 ### Added
 
 - The package scaffold.
+- CommonMark and GFM conversion with a read-only document, custom node renderers, and pinned PHP conformance.
+- Application configuration, Markdown view compilation, and Blade directives and helpers.

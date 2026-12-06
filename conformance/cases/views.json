@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id":"plain-md","fn":"plain-view","input":"# Test","config":{},"passes":1},
+    {"id":"blade-md","fn":"blade-view","input":"# {{ $title }}","data":{"title":"Bar & Oak"},"config":{},"passes":1},
+    {"id":"php-md","fn":"php-view","input":"# <?= $title ?>","data":{"title":"Foo"},"config":{},"passes":1}
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "id": "dir",
+      "fn": "directive",
+      "input": "\n    foo\n    bar\n\n        baz\n\n    bat\n    ",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "bad",
+      "fn": "directive",
+      "input": "\n    foo\n\n  baz\n    ",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "qux",
+      "fn": "directive",
+      "input": "\n# Qux\n",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "cr-only",
+      "fn": "directive",
+      "input": "\r  one\r  two\r  ",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "mixed-newline",
+      "fn": "directive",
+      "input": "\r\n  one\n  two\r  ",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "tab-prefix",
+      "fn": "directive",
+      "input": "\n\tone\n\t\tmore\n\t",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "trim-not-form-feed",
+      "fn": "directive",
+      "input": "    foo\n    \f",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "cr-no-indent",
+      "fn": "directive",
+      "input": "one\rtwo\r",
+      "config": {},
+      "passes": 1
+    }
+  ]
+}

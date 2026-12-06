@@ -15,6 +15,18 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+laravel-rust.workspace = true
+laravel-rust-markdown-core = { version = "0.1.0", path = "../core" }
+oxblade = { version = "0.3.4", default-features = false }
+oxblade-laravel = "0.3.4"
+sha2 = "0.11"
+cap-std = "4"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt"] }
 
 [lints]
 workspace = true

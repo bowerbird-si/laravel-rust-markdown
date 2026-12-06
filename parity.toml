@@ -16,137 +16,165 @@ php = "8.4"
 
 [environment.packages]
 "graham-campbell/markdown" = "v16.1.0"
+"league/commonmark" = "2.10.11"
 
 [regenerate]
-setup = "install-php-extensions @composer >/dev/null"
+setup = "command -v composer >/dev/null || install-php-extensions @composer >/dev/null"
 command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 54
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-06
 
 [[ability]]
 id = "convert.core"
 upstream = "MarkdownConverter::convert renders CommonMark to RenderedContent with document and environment access"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/core.json#facade-foo", "conformance/cases/core.json#blocks-and-inlines", "crates/core/tests/contracts.rs::document_outlives_converter"]
 
 [[ability]]
 id = "convert.tables"
 upstream = "Default TableExtension renders GFM pipe tables"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/core.json#table-alignment", "conformance/cases/core.json#table-empty-body"]
 
 [[ability]]
 id = "config.html-input"
 upstream = "html_input option supports strip (default), escape (ENT_NOQUOTES), and allow"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/html.json#html-strip", "conformance/cases/html.json#html-escape", "conformance/cases/html.json#html-allow", "conformance/cases/html.json#strip-at-edges", "conformance/cases/html.json#only-stripped-block"]
 
 [[ability]]
 id = "config.allow-unsafe-links"
 upstream = "allow_unsafe_links omits href on unsafe links and sets src=\"\" on unsafe images when false"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/html.json#unsafe-default", "conformance/cases/html.json#unsafe-link", "conformance/cases/html.json#unsafe-images"]
 
 [[ability]]
 id = "config.renderer"
 upstream = "renderer block_separator, inner_separator, and soft_break options"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/core.json#separator-custom", "conformance/cases/core.json#separator-table"]
 
 [[ability]]
 id = "config.commonmark"
 upstream = "commonmark enable_em, enable_strong, use_asterisk, use_underscore, and unordered_list_markers"
-status = "planned"
+status = "diverged"
+reason = "Comrak cannot use non-CommonMark bullet markers or change delimiter matching rules. For example, with strong disabled, ***x*** renders as <em>**x**</em> instead of literal ***x***."
+tests = ["conformance/cases/config.json#disabled-asterisk", "conformance/cases/config.json#disabled-underscore", "conformance/cases/config.json#disabled-em", "conformance/cases/config.json#disabled-strong", "conformance/cases/config.json#disabled-strong-mixed", "conformance/cases/config.json#list-markers", "conformance/cases/config.json#custom-list-marker"]
 
 [[ability]]
 id = "config.max-nesting-level"
 upstream = "max_nesting_level flattens deeper blocks to literal text, separate from hard resource caps"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/config.json#nest-quote", "conformance/cases/config.json#nest-list", "conformance/cases/config.json#nest-mixed", "crates/core/tests/contracts.rs::depth_and_input_limits"]
 
 [[ability]]
 id = "config.slug-normalizer"
 upstream = "slug_normalizer Unicode max_length (0 unlimited), prefix, and post-truncation uniqueness (document, environment, false)"
-status = "planned"
+status = "covered"
+tests = ["conformance/cases/extensions.json#heading-prefix-and-limit", "conformance/cases/extensions.json#heading-unique-document", "conformance/cases/extensions.json#heading-unique-environment", "conformance/cases/extensions.json#heading-unique-none", "crates/core/tests/contracts.rs::slug_allocation_is_shared_across_threads"]
 
 [[ability]]
 id = "extensions.gfm"
 upstream = "Optional GFM extensions: Strikethrough, TaskList, Autolink, DisallowedRawHtml, GithubFlavoredMarkdown"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/extensions.json#gfm", "conformance/cases/extensions.json#task-empty-and-loose", "conformance/cases/html.json#tagfilter-strip", "conformance/cases/html.json#tagfilter-escape", "conformance/cases/html.json#tagfilter-allow"]
 
 [[ability]]
 id = "extensions.heading-permalink"
 upstream = "Optional HeadingPermalinkExtension renders heading slugs and permalinks using SlugNormalizer"
-status = "planned"
+status = "covered"
+tests = ["conformance/cases/extensions.json#heading-default"]
 
 [[ability]]
 id = "extensions.smart-punct"
 upstream = "Optional SmartPunctExtension converts quotes, dashes, and ellipses"
-status = "planned"
+status = "covered"
+tests = ["conformance/cases/extensions.json#smart-punct", "crates/laravel-rust-markdown/tests/integration.rs::facade_uses_application_overrides_and_custom_extensions"]
 
 [[ability]]
 id = "extensions.footnote"
 upstream = "Optional FootnoteExtension renders footnotes"
-status = "planned"
+status = "covered"
+tests = ["conformance/cases/extensions.json#footnotes"]
 
 [[ability]]
 id = "extensions.custom-renderer"
 upstream = "Priority-ordered NodeRenderer hooks, fallthrough, default delegation, and config-supplied extensions"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/extensions.json#bookstack", "crates/laravel-rust-markdown/tests/integration.rs::facade_uses_application_overrides_and_custom_extensions"]
 
 [[ability]]
 id = "facade.application"
 upstream = "Markdown facade resolves the application's configured converter"
-status = "planned"
+status = "covered"
 core = true
+tests = ["crates/laravel-rust-markdown/tests/integration.rs::facade_uses_application_overrides_and_custom_extensions"]
 
 [[ability]]
 id = "directive.block"
 upstream = "CommonMarkDirective and @markdown ... @endmarkdown block directive with indentation adjustment"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/directive.json#dir", "conformance/cases/directive.json#bad", "conformance/cases/directive.json#qux", "conformance/cases/directive.json#cr-only", "conformance/cases/directive.json#mixed-newline", "conformance/cases/directive.json#tab-prefix", "conformance/cases/directive.json#trim-not-form-feed", "conformance/cases/directive.json#cr-no-indent", "crates/core/tests/contracts.rs::adjust_preserves_bailout_endings_and_php_trim", "crates/laravel-rust-markdown/tests/integration.rs::directive_indentation_and_inline_helper", "crates/laravel-rust-markdown/tests/integration.rs::rejects_bare_deferred_parent"]
 
 [[ability]]
 id = "directive.inline"
 upstream = "@markdown($expr) inline Blade directive"
 status = "diverged"
 reason = "oxblade 0.3.4 cannot register one directive name as both inline and block; use {{ markdown($expr) }} for inline expressions and @markdown ... @endmarkdown for blocks."
+tests = ["crates/laravel-rust-markdown/tests/integration.rs::directive_indentation_and_inline_helper"]
 
 [[ability]]
 id = "views.markdown-compiler"
 upstream = "CommonMarkCompiler compiles and caches .md views with mtime invalidation and remains injectable when views=false"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/views.json#plain-md", "crates/laravel-rust-markdown/tests/integration.rs::compiler_cache_and_invalidation", "crates/laravel-rust-markdown/tests/integration.rs::compiler_refuses_path_and_symlink_escape"]
 
 [[ability]]
 id = "views.blade-markdown-engine"
 upstream = "BladeCommonMarkEngine resolves and evaluates .md.blade.* templates before Markdown conversion"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance/cases/views.json#blade-md", "crates/laravel-rust-markdown/tests/integration.rs::laravel_finds_markdown_views_and_passes_data"]
 
 [[ability]]
 id = "views.php-markdown-engine"
 upstream = "PhpCommonMarkEngine evaluates .md.php templates before Markdown conversion"
 status = "diverged"
 reason = "Laravel for Rust does not execute PHP template files; .md and .md.blade.html / .md.blade.php views are supported natively."
+tests = ["conformance/cases/views.json#php-md"]
 
 [[ability]]
 id = "service-provider"
 upstream = "MarkdownServiceProvider merges defaults, registers services unconditionally, and enables view integration when views=true"
-status = "planned"
+status = "covered"
 core = true
+tests = ["crates/laravel-rust-markdown/tests/integration.rs::views_disabled_keeps_all_bindings", "crates/laravel-rust-markdown/tests/integration.rs::laravel_finds_markdown_views_and_passes_data"]
 
 [[ability]]
 id = "service-provider.publish-lumen"
 upstream = "Artisan config publishing and Lumen application configure() hook"
 status = "diverged"
 reason = "Laravel for Rust loads configuration directly through laravel::config::Config and does not include PHP Artisan vendor:publish or Lumen."
+[[ability]]
+id = "config.obfuscated-unsafe-links"
+upstream = "Unsafe scheme filtering on links and images with encoded leading spaces or control characters"
+status = "diverged"
+reason = "Rust blocks obfuscated schemes that League leaves percent-encoded, including leading spaces and embedded ASCII controls."
+tests = ["conformance/cases/html.json#unsafe-entity", "conformance/cases/html.json#unsafe-controls"]

@@ -1,0 +1,126 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "carbonphp/carbon-doctrine-types": "3.2.1",
+            "dflydev/dot-access-data": "v3.0.3",
+            "doctrine/inflector": "2.1.1",
+            "graham-campbell/markdown": "v16.1.0",
+            "illuminate/bus": "v13.45.0",
+            "illuminate/collections": "v13.45.0",
+            "illuminate/conditionable": "v13.45.0",
+            "illuminate/container": "v13.45.0",
+            "illuminate/contracts": "v13.45.0",
+            "illuminate/events": "v13.45.0",
+            "illuminate/filesystem": "v13.45.0",
+            "illuminate/macroable": "v13.45.0",
+            "illuminate/pipeline": "v13.45.0",
+            "illuminate/reflection": "v13.45.0",
+            "illuminate/support": "v13.45.0",
+            "illuminate/view": "v13.45.0",
+            "league/commonmark": "2.10.11",
+            "league/config": "v1.2.0",
+            "nesbot/carbon": "3.15.2",
+            "nette/schema": "v1.4.0",
+            "nette/utils": "v4.1.6",
+            "psr/clock": "1.0.0",
+            "psr/container": "2.0.2",
+            "psr/event-dispatcher": "1.0.0",
+            "psr/simple-cache": "3.0.0",
+            "symfony/clock": "v8.0.8",
+            "symfony/deprecation-contracts": "v3.8.1",
+            "symfony/finder": "v8.0.14",
+            "symfony/polyfill-mbstring": "v1.44.1",
+            "symfony/polyfill-php80": "v1.43.0",
+            "symfony/polyfill-php84": "v1.43.0",
+            "symfony/polyfill-php85": "v1.44.0",
+            "symfony/polyfill-php86": "v1.44.1",
+            "symfony/polyfill-time": "v1.42.0",
+            "symfony/translation": "v8.0.14",
+            "symfony/translation-contracts": "v3.8.1",
+            "voku/portable-ascii": "2.1.1"
+        }
+    },
+    "group": "html",
+    "cases": [
+        {
+            "id": "html-strip",
+            "out": [
+                "<p>before</p>\n\n<p>a hi b</p>\n"
+            ]
+        },
+        {
+            "id": "tagfilter-strip",
+            "out": [
+                "<p>before</p>\n\n<p>a x y z</p>\n"
+            ]
+        },
+        {
+            "id": "html-escape",
+            "out": [
+                "<p>before</p>\n&lt;div title=\"hi 'x' &amp; y\"&gt;\nraw\n&lt;/div&gt;\n<p>a &lt;em class=\"x\"&gt;hi&lt;/em&gt; b</p>\n"
+            ]
+        },
+        {
+            "id": "tagfilter-escape",
+            "out": [
+                "<p>before</p>\n&lt;SCRIPT&gt;var x = \"a&amp;b\";&lt;/SCRIPT&gt;\n<p>a &lt;textarea title=\"x\"&gt;x&lt;/textarea&gt; &lt;style&gt;y&lt;/style&gt; &lt;scripture&gt;z&lt;/scripture&gt;</p>\n"
+            ]
+        },
+        {
+            "id": "html-allow",
+            "out": [
+                "<p>before</p>\n<div title=\"hi 'x' & y\">\nraw\n</div>\n<p>a <em class=\"x\">hi</em> b</p>\n"
+            ]
+        },
+        {
+            "id": "tagfilter-allow",
+            "out": [
+                "<p>before</p>\n&lt;SCRIPT>var x = \"a&b\";&lt;/SCRIPT>\n<p>a &lt;textarea title=\"x\">x&lt;/textarea> &lt;style>y&lt;/style> <scripture>z</scripture></p>\n"
+            ]
+        },
+        {
+            "id": "only-stripped-block",
+            "out": [
+                ""
+            ]
+        },
+        {
+            "id": "strip-at-edges",
+            "out": [
+                "\n<p>p</p>\n\n"
+            ]
+        },
+        {
+            "id": "unsafe-default",
+            "out": [
+                "<p><a href=\"javascript:alert('XSS')\">Click me</a></p>\n"
+            ]
+        },
+        {
+            "id": "unsafe-link",
+            "out": [
+                "<p><a>Click me</a></p>\n"
+            ]
+        },
+        {
+            "id": "unsafe-images",
+            "out": [
+                "<p><img src=\"\" alt=\"a b\" title=\"title\" /> <img src=\"\" alt=\"f\" /> <img src=\"\" alt=\"d\" /> <img src=\"data:image/png;base64,test\" alt=\"png\" /></p>\n"
+            ]
+        },
+        {
+            "id": "unsafe-entity",
+            "out": [
+                "<p><a>x</a> <a>y</a> <a href=\"%20javaScript:x\">z</a></p>\n"
+            ]
+        },
+        {
+            "id": "unsafe-controls",
+            "out": [
+                "<p><a href=\"java%09script:x\">x</a> <a href=\"java%0Ascript:x\">y</a> <img src=\"java%0Dscript:x\" alt=\"z\" title=\"title\" /></p>\n"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,127 @@
+{
+  "cases": [
+    {
+      "id": "html-strip",
+      "fn": "convert",
+      "input": "before\n\n<div title=\"hi 'x' & y\">\nraw\n</div>\n\na <em class=\"x\">hi</em> b",
+      "config": {
+        "html_input": "strip"
+      },
+      "passes": 1
+    },
+    {
+      "id": "tagfilter-strip",
+      "fn": "convert",
+      "input": "before\n\n<SCRIPT>var x = \"a&b\";</SCRIPT>\n\na <textarea title=\"x\">x</textarea> <style>y</style> <scripture>z</scripture>",
+      "config": {
+        "html_input": "strip",
+        "extensions": [
+          "commonmark_core",
+          "disallowed_raw_html"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "html-escape",
+      "fn": "convert",
+      "input": "before\n\n<div title=\"hi 'x' & y\">\nraw\n</div>\n\na <em class=\"x\">hi</em> b",
+      "config": {
+        "html_input": "escape"
+      },
+      "passes": 1
+    },
+    {
+      "id": "tagfilter-escape",
+      "fn": "convert",
+      "input": "before\n\n<SCRIPT>var x = \"a&b\";</SCRIPT>\n\na <textarea title=\"x\">x</textarea> <style>y</style> <scripture>z</scripture>",
+      "config": {
+        "html_input": "escape",
+        "extensions": [
+          "commonmark_core",
+          "disallowed_raw_html"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "html-allow",
+      "fn": "convert",
+      "input": "before\n\n<div title=\"hi 'x' & y\">\nraw\n</div>\n\na <em class=\"x\">hi</em> b",
+      "config": {
+        "html_input": "allow"
+      },
+      "passes": 1
+    },
+    {
+      "id": "tagfilter-allow",
+      "fn": "convert",
+      "input": "before\n\n<SCRIPT>var x = \"a&b\";</SCRIPT>\n\na <textarea title=\"x\">x</textarea> <style>y</style> <scripture>z</scripture>",
+      "config": {
+        "html_input": "allow",
+        "extensions": [
+          "commonmark_core",
+          "disallowed_raw_html"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "only-stripped-block",
+      "fn": "convert",
+      "input": "<div>\nraw\n</div>",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "strip-at-edges",
+      "fn": "convert",
+      "input": "<div>raw</div>\n\np\n\n<div>raw</div>",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "unsafe-default",
+      "fn": "convert",
+      "input": "[Click me](javascript:alert('XSS'))",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "unsafe-link",
+      "fn": "convert",
+      "input": "[Click me](javascript:alert('XSS'))",
+      "config": {
+        "allow_unsafe_links": false
+      },
+      "passes": 1
+    },
+    {
+      "id": "unsafe-images",
+      "fn": "convert",
+      "input": "![a *b*](JaVaScRiPt:foo \"title\") ![f](file:///a) ![d](data:image/svg+xml,test) ![png](data:image/png;base64,test)",
+      "config": {
+        "allow_unsafe_links": false
+      },
+      "passes": 1
+    },
+    {
+      "id": "unsafe-entity",
+      "fn": "convert",
+      "input": "[x](j&#97;vascript:x) [y](VBScript:x) [z](< javaScript:x>)",
+      "config": {
+        "allow_unsafe_links": false
+      },
+      "passes": 1
+    },
+    {
+      "id": "unsafe-controls",
+      "fn": "convert",
+      "input": "[x](java&#9;script:x) [y](java%0Ascript:x) ![z](java&#13;script:x \"title\")",
+      "config": {
+        "allow_unsafe_links": false
+      },
+      "passes": 1
+    }
+  ]
+}
