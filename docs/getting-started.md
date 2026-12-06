@@ -2,10 +2,10 @@
 
 Install the crate, convert a Markdown string to HTML, then connect the same converter to your Laravel application and its Blade views.
 
-Use Rust 1.99 or later. This package has not been released to crates.io yet.
+Use Rust 1.99 or later.
 
-```shellscript
-cargo add laravel-rust-markdown --git https://github.com/bowerbird-si/laravel-rust-markdown
+```sh
+cargo add laravel-rust-markdown
 ```
 
 ```rust
