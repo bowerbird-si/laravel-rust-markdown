@@ -24,7 +24,7 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 54
+count = 68
 source = "self"
 
 [parity]
@@ -36,7 +36,7 @@ id = "convert.core"
 upstream = "MarkdownConverter::convert renders CommonMark to RenderedContent with document and environment access"
 status = "covered"
 core = true
-tests = ["conformance/cases/core.json#facade-foo", "conformance/cases/core.json#blocks-and-inlines", "crates/core/tests/contracts.rs::document_outlives_converter"]
+tests = ["conformance/cases/core.json#facade-foo", "conformance/cases/core.json#blocks-and-inlines", "conformance/cases/core.json#fenced-code-language-prefixed", "conformance/cases/core.json#image-alt-inline-html", "conformance/cases/html.json#url-percent-and-brackets", "crates/core/tests/contracts.rs::missing_core_extension_has_no_core_renderer", "crates/core/tests/contracts.rs::document_outlives_converter"]
 
 [[ability]]
 id = "convert.tables"
@@ -57,7 +57,7 @@ id = "config.allow-unsafe-links"
 upstream = "allow_unsafe_links omits href on unsafe links and sets src=\"\" on unsafe images when false"
 status = "covered"
 core = true
-tests = ["conformance/cases/html.json#unsafe-default", "conformance/cases/html.json#unsafe-link", "conformance/cases/html.json#unsafe-images"]
+tests = ["conformance/cases/html.json#unsafe-default", "conformance/cases/html.json#unsafe-link", "conformance/cases/html.json#unsafe-images", "conformance/cases/html.json#comma-data-image"]
 
 [[ability]]
 id = "config.renderer"
@@ -71,20 +71,35 @@ id = "config.commonmark"
 upstream = "commonmark enable_em, enable_strong, use_asterisk, use_underscore, and unordered_list_markers"
 status = "diverged"
 reason = "Comrak cannot use non-CommonMark bullet markers or change delimiter matching rules. For example, with strong disabled, ***x*** renders as <em>**x**</em> instead of literal ***x***."
-tests = ["conformance/cases/config.json#disabled-asterisk", "conformance/cases/config.json#disabled-underscore", "conformance/cases/config.json#disabled-em", "conformance/cases/config.json#disabled-strong", "conformance/cases/config.json#disabled-strong-mixed", "conformance/cases/config.json#list-markers", "conformance/cases/config.json#custom-list-marker"]
+tests = ["conformance/cases/config.json#disabled-asterisk", "conformance/cases/config.json#disabled-underscore", "conformance/cases/config.json#disabled-em", "conformance/cases/config.json#disabled-strong", "conformance/cases/config.json#disabled-strong-mixed", "conformance/cases/config.json#list-markers", "conformance/cases/config.json#custom-list-marker", "conformance/cases/config.json#default-nesting-disabled-bullets"]
 
 [[ability]]
 id = "config.max-nesting-level"
-upstream = "max_nesting_level flattens deeper blocks to literal text, separate from hard resource caps"
-status = "covered"
+upstream = "max_nesting_level suppresses block starts at the configured depth, separate from hard resource caps"
+status = "diverged"
 core = true
-tests = ["conformance/cases/config.json#nest-quote", "conformance/cases/config.json#nest-list", "conformance/cases/config.json#nest-mixed", "crates/core/tests/contracts.rs::depth_and_input_limits"]
+reason = "Quotes, lists, headings and thematic breaks are flattened at supported boundaries. Comrak can still open fenced or indented code, raw HTML, tables and footnote definitions and does not model an already-open paragraph's depth when starting a new block."
+tests = ["conformance/cases/config.json#nest-quote", "conformance/cases/config.json#nest-list", "conformance/cases/config.json#nest-mixed", "conformance/cases/config.json#nest-zero-heading", "conformance/cases/config.json#nest-zero-setext-and-rule", "conformance/cases/config.json#nest-non-container-in-quote", "crates/core/tests/contracts.rs::hard_depth_ceiling_on_two_mib_worker"]
+
+[[ability]]
+id = "config.max-delimiters-per-line"
+upstream = "max_delimiters_per_line limits eligible delimiter runs before falling back to literal text"
+status = "diverged"
+reason = "A finite budget conservatively counts potential delimiter bytes per physical line and returns DelimiterLimitExceeded before parsing, rather than ignoring surplus inline delimiters."
+tests = ["conformance/cases/config.json#delimiter-budget-at-limit", "conformance/cases/config.json#delimiter-budget-exceeded"]
+
+[[ability]]
+id = "config.table-autocompletion-budget"
+upstream = "table.max_autocompleted_cells stops rendering rows once the table exceeds its budget for missing cells"
+status = "diverged"
+reason = "Rust truncates the first over-budget row and those after it, subject to Comrak's independent parser-wide autocell cap. The port enforces the application limit before retaining rows in the owned document, not before Comrak allocates them."
+tests = ["conformance/cases/config.json#table-autocompletion-budget", "conformance/cases/config.json#table-autocompletion-budget-zero"]
 
 [[ability]]
 id = "config.slug-normalizer"
-upstream = "slug_normalizer Unicode max_length (0 unlimited), prefix, and post-truncation uniqueness (document, environment, false)"
+upstream = "slug_normalizer Unicode max_length (0 unlimited), reserved slugs, and post-truncation uniqueness (document, environment, false)"
 status = "covered"
-tests = ["conformance/cases/extensions.json#heading-prefix-and-limit", "conformance/cases/extensions.json#heading-unique-document", "conformance/cases/extensions.json#heading-unique-environment", "conformance/cases/extensions.json#heading-unique-none", "crates/core/tests/contracts.rs::slug_allocation_is_shared_across_threads"]
+tests = ["conformance/cases/extensions.json#heading-prefix-and-limit", "conformance/cases/extensions.json#heading-unique-document", "conformance/cases/extensions.json#heading-unique-environment", "conformance/cases/extensions.json#heading-unique-none", "conformance/cases/extensions.json#heading-reserved", "crates/core/tests/contracts.rs::slug_allocation_is_shared_across_threads"]
 
 [[ability]]
 id = "extensions.gfm"
@@ -112,11 +127,18 @@ status = "covered"
 tests = ["conformance/cases/extensions.json#footnotes"]
 
 [[ability]]
+id = "extensions.inline-footnote"
+upstream = "FootnoteExtension converts anonymous inline footnotes"
+status = "diverged"
+reason = "Comrak uses numbered IDs (such as __inline_1) and parses markup in inline footnote bodies. League derives IDs from slugs and renders those bodies literally."
+tests = ["conformance/cases/extensions.json#inline-footnotes"]
+
+[[ability]]
 id = "extensions.custom-renderer"
 upstream = "Priority-ordered NodeRenderer hooks, fallthrough, default delegation, and config-supplied extensions"
 status = "covered"
 core = true
-tests = ["conformance/cases/extensions.json#bookstack", "crates/laravel-rust-markdown/tests/integration.rs::facade_uses_application_overrides_and_custom_extensions"]
+tests = ["conformance/cases/extensions.json#bookstack", "crates/core/tests/contracts.rs::priorities_interleave_with_core_and_raw_html_filter", "crates/core/tests/contracts.rs::custom_renderer_recursion_is_bounded", "crates/laravel-rust-markdown/tests/integration.rs::facade_uses_application_overrides_and_custom_extensions"]
 
 [[ability]]
 id = "facade.application"
@@ -130,7 +152,14 @@ id = "directive.block"
 upstream = "CommonMarkDirective and @markdown ... @endmarkdown block directive with indentation adjustment"
 status = "covered"
 core = true
-tests = ["conformance/cases/directive.json#dir", "conformance/cases/directive.json#bad", "conformance/cases/directive.json#qux", "conformance/cases/directive.json#cr-only", "conformance/cases/directive.json#mixed-newline", "conformance/cases/directive.json#tab-prefix", "conformance/cases/directive.json#trim-not-form-feed", "conformance/cases/directive.json#cr-no-indent", "crates/core/tests/contracts.rs::adjust_preserves_bailout_endings_and_php_trim", "crates/laravel-rust-markdown/tests/integration.rs::directive_indentation_and_inline_helper", "crates/laravel-rust-markdown/tests/integration.rs::rejects_bare_deferred_parent"]
+tests = ["conformance/cases/directive.json#dir", "conformance/cases/directive.json#bad", "conformance/cases/directive.json#qux", "conformance/cases/directive.json#cr-only", "conformance/cases/directive.json#mixed-newline", "conformance/cases/directive.json#tab-prefix", "conformance/cases/directive.json#trim-not-form-feed", "conformance/cases/directive.json#cr-no-indent", "crates/core/tests/contracts.rs::adjust_preserves_bailout_endings_and_php_trim", "crates/laravel-rust-markdown/tests/integration.rs::directive_indentation_and_inline_helper"]
+
+[[ability]]
+id = "directive.deferred-parent"
+upstream = "Bare @parent inside the Markdown block"
+status = "diverged"
+reason = "The oxblade integration rejects a bare deferred @parent because a Markdown block rewrites its contents before the parent section is available."
+tests = ["crates/laravel-rust-markdown/tests/integration.rs::rejects_bare_deferred_parent"]
 
 [[ability]]
 id = "directive.inline"
@@ -144,14 +173,15 @@ id = "views.markdown-compiler"
 upstream = "CommonMarkCompiler compiles and caches .md views with mtime invalidation and remains injectable when views=false"
 status = "covered"
 core = true
-tests = ["conformance/cases/views.json#plain-md", "crates/laravel-rust-markdown/tests/integration.rs::compiler_cache_and_invalidation", "crates/laravel-rust-markdown/tests/integration.rs::compiler_refuses_path_and_symlink_escape"]
+tests = ["conformance/cases/views.json#plain-md", "crates/laravel-rust-markdown/tests/integration.rs::compiler_cache_and_invalidation", "crates/laravel-rust-markdown/tests/integration.rs::compiler_refuses_path_and_symlink_escape", "crates/laravel-rust-markdown/tests/integration.rs::compiler_refuses_symlinked_roots_ancestors_and_namespace_sources"]
 
 [[ability]]
 id = "views.blade-markdown-engine"
 upstream = "BladeCommonMarkEngine resolves and evaluates .md.blade.* templates before Markdown conversion"
-status = "covered"
+status = "diverged"
+reason = "oxblade-laravel 0.3.4 does not expose the engine created by its stock provider. Bind the application engine in the container or supply a MarkdownBlade factory for ordinary and compound Blade views."
 core = true
-tests = ["conformance/cases/views.json#blade-md", "crates/laravel-rust-markdown/tests/integration.rs::laravel_finds_markdown_views_and_passes_data"]
+tests = ["conformance/cases/views.json#blade-md", "crates/laravel-rust-markdown/tests/integration.rs::compound_views_can_use_an_engine_bound_by_the_application", "crates/laravel-rust-markdown/tests/integration.rs::laravel_finds_markdown_views_and_passes_data"]
 
 [[ability]]
 id = "views.php-markdown-engine"

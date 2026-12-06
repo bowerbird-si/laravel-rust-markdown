@@ -12,9 +12,9 @@ use laravel_rust_markdown::{
     CommonMarkDirective, Environment, Extension, Markdown, MarkdownConfig, MarkdownConverter, MarkdownError,
     MarkdownServiceProvider,
     blade::{self, CommonMarkCompiler},
-    laravel::{MarkdownExtensions, MarkdownViewConfig},
+    laravel::{MarkdownBlade, MarkdownExtensions, MarkdownViewConfig},
 };
-use oxblade::{engine::Environment as Blade, loader::MemoryLoader};
+use oxblade::{engine::Environment as Blade, loader::MemoryLoader, value::Value};
 use oxblade_laravel::{BladeEngine, BladeServiceProvider};
 use serde_json::json;
 
@@ -218,12 +218,26 @@ async fn laravel_finds_markdown_views_and_passes_data() -> TestResult {
         view_roots: vec![views.clone()],
         compiled_directory: cache,
     };
+    fs::write(views.join("helper.blade.html"), "{{ application_helper() }}")?;
+    fs::write(
+        views.join("helper-html.md.blade.html"),
+        "# {{ application_helper() }}",
+    )?;
+    fs::write(
+        views.join("helper-php.md.blade.php"),
+        "# {{ application_helper() }}",
+    )?;
+    let builds = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let observed = Arc::clone(&builds);
     let app = Application::configure()
         .with_providers(|providers| {
             providers.add(MarkdownServiceProvider);
-            providers.add(BladeServiceProvider::new(|_| BladeEngine::new()));
         })
         .with_config(move |config, _| {
+            config.set(MarkdownBlade::new(move |_| {
+                builds.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                BladeEngine::new().helper("application_helper", Arc::new(|_| Ok(Value::string("Shared"))))
+            }));
             config.set(MarkdownConfig {
                 allow_unsafe_links: false,
                 ..Default::default()
@@ -235,6 +249,7 @@ async fn laravel_finds_markdown_views_and_passes_data() -> TestResult {
         })
         .create();
     app.boot().await.map_err(|err| err.to_string())?;
+    assert_eq!(observed.load(std::sync::atomic::Ordering::Relaxed), 1);
     app.scope(async || -> TestResult {
         let oracle: serde_json::Value =
             serde_json::from_str(include_str!("../../../conformance/fixtures/views.json"))?;
@@ -247,6 +262,9 @@ async fn laravel_finds_markdown_views_and_passes_data() -> TestResult {
         };
         let cases = [
             ("sample::plain", json!({}), expected("plain-md")?),
+            ("sample::helper", json!({}), "Shared"),
+            ("sample::helper-html", json!({}), "<h1>Shared</h1>\n"),
+            ("sample::helper-php", json!({}), "<h1>Shared</h1>\n"),
             (
                 "sample::html",
                 json!({"title": "Bar & Oak"}),
@@ -275,6 +293,101 @@ async fn laravel_finds_markdown_views_and_passes_data() -> TestResult {
                 "{name}"
             );
         }
+        Ok(())
+    })
+    .await
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn compiler_refuses_symlinked_roots_ancestors_and_namespace_sources() -> TestResult {
+    use std::os::unix::fs::symlink;
+    let tmp = tempfile::tempdir()?;
+    let views = tmp.path().join("views");
+    let other = tmp.path().join("other");
+    fs::create_dir(&views)?;
+    fs::create_dir(&other)?;
+    fs::write(views.join("inside.md"), "inside")?;
+    symlink("inside.md", views.join("alias.md"))?;
+    let linked_root = tmp.path().join("linked-root");
+    symlink(&views, &linked_root)?;
+    let linked_ancestor = tmp.path().join("linked-ancestor");
+    symlink(&other, &linked_ancestor)?;
+
+    let converter = Arc::new(MarkdownConverter::default());
+    let root_compiler = CommonMarkCompiler::new(
+        Arc::clone(&converter),
+        [linked_root.clone()],
+        tmp.path().join("cache"),
+    );
+    assert!(matches!(
+        root_compiler.compile("inside.md"),
+        Err(MarkdownError::ViewNotFound(_))
+    ));
+    let cache_compiler =
+        CommonMarkCompiler::new(converter, [views.clone()], linked_ancestor.join("child/cache"));
+    assert!(matches!(
+        cache_compiler.compile("inside.md"),
+        Err(MarkdownError::Io(_))
+    ));
+    assert!(
+        !other.join("child").exists(),
+        "no directories may be created across the link"
+    );
+
+    let cache = tmp.path().join("safe-cache");
+    let app = Application::configure()
+        .with_providers(|providers| {
+            providers.add(MarkdownServiceProvider);
+        })
+        .with_config(move |config, _| {
+            config.set(MarkdownViewConfig {
+                view_roots: vec![],
+                compiled_directory: cache,
+            });
+        })
+        .with_views(move |config, _| {
+            config.namespace("real", views);
+            config.namespace("linked", linked_root);
+        })
+        .create();
+    app.scope(async || {
+        assert!(laravel::view::view("real::inside", ()).render().is_ok());
+        assert!(laravel::view::view("real::alias", ()).render().is_err());
+        assert!(laravel::view::view("linked::inside", ()).render().is_err());
+    })
+    .await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn compound_views_can_use_an_engine_bound_by_the_application() -> TestResult {
+    let tmp = tempfile::tempdir()?;
+    fs::write(tmp.path().join("bound.md.blade.html"), "# {{ greeting() }}")?;
+    let views = tmp.path().to_owned();
+    let engine =
+        Arc::new(BladeEngine::new().helper("greeting", Arc::new(|_| Ok(Value::string("Bound engine")))));
+    let registered = Arc::clone(&engine);
+    let app = Application::configure()
+        .with_providers(|providers| {
+            providers.add(MarkdownServiceProvider);
+        })
+        .with_services(move |services| {
+            services.instance_as(registered);
+        })
+        .with_views(move |config, _| {
+            config.namespace("sample", views).engine("blade.html", engine);
+        })
+        .create();
+    app.boot().await.map_err(|err| err.to_string())?;
+    app.scope(async || -> TestResult {
+        assert_eq!(
+            laravel::view::view("sample::bound", ())
+                .render()
+                .map_err(|err| err.to_string())?
+                .as_str(),
+            "<h1>Bound engine</h1>\n"
+        );
         Ok(())
     })
     .await

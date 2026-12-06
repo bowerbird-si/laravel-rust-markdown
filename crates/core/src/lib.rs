@@ -31,7 +31,10 @@ pub enum MarkdownError {
     /// Input exceeds `max_input_bytes`.
     #[error("Markdown input exceeds the byte limit")]
     InputTooLarge,
-    /// The AST exceeds the hard depth bound.
+    /// A source line exceeds the configured delimiter budget.
+    #[error("Markdown line exceeds the delimiter limit")]
+    DelimiterLimitExceeded,
+    /// The AST or custom renderer callbacks exceed a hard nesting bound.
     #[error("Markdown exceeds the hard nesting limit")]
     NestingLimitExceeded,
     /// An extension or template could not render content.

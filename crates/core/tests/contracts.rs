@@ -88,9 +88,114 @@ fn adjust_preserves_bailout_endings_and_php_trim() {
 }
 
 #[test]
-fn accepts_nesting_below_hard_limit_without_a_large_thread_stack() -> Result<(), MarkdownError> {
-    let source = format!("{}bottom", "> ".repeat(254));
-    let out = MarkdownConverter::default().convert(&source)?;
-    assert_eq!(out.content().matches("<blockquote>").count(), 254);
+fn hard_depth_ceiling_on_two_mib_worker() -> Result<(), Box<dyn std::error::Error>> {
+    std::thread::Builder::new()
+        .stack_size(2 * 1024 * 1024)
+        .spawn(|| -> Result<(), MarkdownError> {
+            let converter = MarkdownConverter::new(Environment::new(MarkdownConfig {
+                max_parse_depth: usize::MAX,
+                ..Default::default()
+            }));
+            // A paragraph and a text node occupy the last two levels below the document.
+            for quotes in [510, 511] {
+                let source = format!("{}bottom", "> ".repeat(quotes));
+                if quotes == 510 {
+                    let rendered = converter.convert(&source)?;
+                    assert_eq!(rendered.content().matches("<blockquote>").count(), quotes);
+                    assert!(rendered.content().contains("<p>bottom</p>"));
+                    drop(rendered);
+                } else {
+                    assert!(matches!(
+                        converter.convert(&source),
+                        Err(MarkdownError::NestingLimitExceeded)
+                    ));
+                }
+            }
+            Ok(())
+        })?
+        .join()
+        .map_err(|_| "worker panicked")??;
+    Ok(())
+}
+
+struct Fixed(&'static str);
+
+impl laravel_rust_markdown_core::NodeRenderer for Fixed {
+    fn render(
+        &self,
+        _: &laravel_rust_markdown_core::NodeRef<'_>,
+        _: &mut laravel_rust_markdown_core::RenderContext<'_, '_>,
+    ) -> Result<Option<String>, MarkdownError> {
+        Ok(Some(self.0.into()))
+    }
+}
+
+#[test]
+fn priorities_interleave_with_core_and_raw_html_filter() -> Result<(), MarkdownError> {
+    use laravel_rust_markdown_core::HtmlInput;
+
+    for (priority, heading, raw) in [
+        (-10, "<h1>x</h1>\n", "&lt;script>x&lt;/script>\n"),
+        (10, "custom\n", "&lt;script>x&lt;/script>\n"),
+        (100, "custom\n", "custom\n"),
+    ] {
+        let mut env = Environment::new(MarkdownConfig {
+            html_input: HtmlInput::Allow,
+            ..Default::default()
+        });
+        env.add_extension(Extension::DisallowedRawHtml);
+        for kind in [NodeKind::Heading, NodeKind::HtmlBlock, NodeKind::HtmlInline] {
+            env.add_renderer(kind, Arc::new(Fixed("custom")), priority);
+        }
+        let converter = MarkdownConverter::new(env);
+        assert_eq!(converter.convert("# x")?.content(), heading);
+        assert_eq!(converter.convert("<script>x</script>")?.content(), raw);
+        let inline = if priority == 100 {
+            "<p>x customycustom</p>\n"
+        } else {
+            "<p>x &lt;script>y&lt;/script></p>\n"
+        };
+        assert_eq!(converter.convert("x <script>y</script>")?.content(), inline);
+    }
+    Ok(())
+}
+
+#[test]
+fn missing_core_extension_has_no_core_renderer() {
+    let c = MarkdownConverter::new(Environment::new(MarkdownConfig {
+        extensions: vec![Extension::Table],
+        ..Default::default()
+    }));
+    assert!(
+        matches!(c.convert("# heading"), Err(MarkdownError::Render(message)) if message.contains("Document"))
+    );
+}
+
+#[test]
+fn custom_renderer_recursion_is_bounded() -> Result<(), Box<dyn std::error::Error>> {
+    use laravel_rust_markdown_core::{NodeRef, NodeRenderer, RenderContext};
+    struct Reenter;
+    impl NodeRenderer for Reenter {
+        fn render(
+            &self,
+            node: &NodeRef<'_>,
+            context: &mut RenderContext<'_, '_>,
+        ) -> Result<Option<String>, MarkdownError> {
+            context.render_default(node).map(Some)
+        }
+    }
+
+    std::thread::Builder::new()
+        .stack_size(2 * 1024 * 1024)
+        .spawn(|| {
+            let mut env = Environment::builder();
+            env.add_renderer(NodeKind::BlockQuote, Arc::new(Reenter), 10);
+            let converter = MarkdownConverter::new(env);
+            let render = |depth: usize| converter.convert(&format!("{}x", "> ".repeat(depth)));
+            assert!(render(32).is_ok());
+            assert!(matches!(render(33), Err(MarkdownError::NestingLimitExceeded)));
+        })?
+        .join()
+        .map_err(|_| "worker panicked")?;
     Ok(())
 }

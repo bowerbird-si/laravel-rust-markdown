@@ -58,20 +58,6 @@ function dispatch(array $case): array
     $extensions = array_map(fn ($name) => $classes[$name] ?? $name, $config['extensions']);
     unset($config['extensions'], $config['views']);
 
-    // League accepts a slug prefix as normalization context, not as a schema key.
-    if (isset($config['slug_normalizer']['prefix'])) {
-        $prefix = $config['slug_normalizer']['prefix'];
-        unset($config['slug_normalizer']['prefix']);
-        $config['slug_normalizer']['instance'] = new class($prefix) implements League\CommonMark\Normalizer\TextNormalizerInterface {
-            public function __construct(private string $prefix) {}
-
-            public function normalize(string $text, array $context = []): string
-            {
-                return (new League\CommonMark\Normalizer\SlugNormalizer())->normalize($text, ['prefix' => $this->prefix] + $context);
-            }
-        };
-    }
-
     $env = new League\CommonMark\Environment\Environment($config);
 
     foreach ($extensions as $extension) {

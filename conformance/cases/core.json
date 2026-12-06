@@ -81,6 +81,20 @@
         }
       },
       "passes": 1
+    },
+    {
+      "id": "fenced-code-language-prefixed",
+      "fn": "convert",
+      "input": "```language-rust\nfn main() {}\n```",
+      "config": {},
+      "passes": 1
+    },
+    {
+      "id": "image-alt-inline-html",
+      "fn": "convert",
+      "input": "![a <b>bold</b> and *em*](/img)",
+      "config": {},
+      "passes": 1
     }
   ]
 }

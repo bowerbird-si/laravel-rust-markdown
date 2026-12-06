@@ -22,19 +22,19 @@ The example renders a heading and a paragraph. The returned value also owns a re
 
 ## Laravel and Blade
 
-Add `MarkdownServiceProvider` to your provider list. Register `BladeServiceProvider` from `oxblade-laravel` for ordinary Blade views that use the directive or helper.
+Add `MarkdownServiceProvider` to your provider list. Set `MarkdownBlade` to build one configured Blade engine for both ordinary and compound Markdown views. If you only need the directive or helper in ordinary Blade views, you can keep oxblade-laravel’s stock provider instead.
 
 ```rust
 use laravel::Application;
-use laravel_rust_markdown::{MarkdownConfig, MarkdownServiceProvider};
-use oxblade_laravel::{BladeEngine, BladeServiceProvider};
+use laravel_rust_markdown::{MarkdownConfig, MarkdownServiceProvider, laravel::MarkdownBlade};
+use oxblade_laravel::BladeEngine;
 
 let app = Application::configure()
     .with_providers(|providers| {
         providers.add(MarkdownServiceProvider);
-        providers.add(BladeServiceProvider::new(|_| BladeEngine::new()));
     })
     .with_config(|config, _| {
+        config.set(MarkdownBlade::new(|_| BladeEngine::new()));
         config.set(MarkdownConfig {
             allow_unsafe_links: false,
             max_input_bytes: Some(128 * 1024),
@@ -67,5 +67,7 @@ Inside an ordinary Blade view, render a Markdown field with `{{ markdown(text) }
     Read the **whole document**.
 @endmarkdown
 ```
+
+Heading IDs are unique within each document by default. Keep that setting for a long-lived shared converter. Environment-wide uniqueness remembers every issued slug for the life of the environment and has no memory bound.
 
 Read [Security and limits](security.md) before rendering user-authored Markdown, or see [Migrating from PHP](migrating-from-php.md) to translate an existing configuration.

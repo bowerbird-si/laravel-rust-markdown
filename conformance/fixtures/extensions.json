@@ -83,7 +83,7 @@
         {
             "id": "heading-prefix-and-limit",
             "out": [
-                "<h1><a id=\"content-pré-éc\" href=\"#content-pré-éc\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Éclair</h1>\n<h1><a id=\"content-pré-éc-1\" href=\"#content-pré-éc-1\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Éclair</h1>\n<h1><a id=\"content-pré-éc-2\" href=\"#content-pré-éc-2\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Écl</h1>\n<h1><a id=\"content-pré-жи\" href=\"#content-pré-жи\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Живой</h1>\n"
+                "<h1><a id=\"doc-écla\" href=\"#doc-écla\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Éclair</h1>\n<h1><a id=\"doc-écla-1\" href=\"#doc-écla-1\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Éclair</h1>\n<h1><a id=\"doc-écl\" href=\"#doc-écl\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Écl</h1>\n<h1><a id=\"doc-живо\" href=\"#doc-живо\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Живой</h1>\n"
             ]
         },
         {
@@ -105,6 +105,18 @@
             "out": [
                 "<h1><a id=\"content-repeat\" href=\"#content-repeat\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Repeat</h1>\n<h1><a id=\"content-repeat\" href=\"#content-repeat\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Repeat</h1>\n",
                 "<h1><a id=\"content-repeat\" href=\"#content-repeat\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Repeat</h1>\n<h1><a id=\"content-repeat\" href=\"#content-repeat\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Repeat</h1>\n"
+            ]
+        },
+        {
+            "id": "inline-footnotes",
+            "out": [
+                "<p>A<sup id=\"fnref:an-inline-note\"><a class=\"footnote-ref\" href=\"#fn:an-inline-note\" role=\"doc-noteref\">1</a></sup>, B<sup id=\"fnref:next\"><a class=\"footnote-ref\" href=\"#fn:next\" role=\"doc-noteref\">2</a></sup>.</p>\n<div class=\"footnotes\" role=\"doc-endnotes\"><hr /><ol><li class=\"footnote\" id=\"fn:an-inline-note\" role=\"doc-endnote\"><p>an *inline* note&nbsp;<a class=\"footnote-backref\" rev=\"footnote\" href=\"#fnref:an-inline-note\" role=\"doc-backlink\">↩</a></p></li>\n<li class=\"footnote\" id=\"fn:next\" role=\"doc-endnote\"><p>next&nbsp;<a class=\"footnote-backref\" rev=\"footnote\" href=\"#fnref:next\" role=\"doc-backlink\">↩</a></p></li></ol></div>\n"
+            ]
+        },
+        {
+            "id": "heading-reserved",
+            "out": [
+                "<h1><a id=\"content-repeat-2\" href=\"#content-repeat-2\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Repeat</h1>\n<h1><a id=\"content-repeat-3\" href=\"#content-repeat-3\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Repeat</h1>\n<h1><a id=\"content-repeat-2-1\" href=\"#content-repeat-2-1\" class=\"heading-permalink\" aria-hidden=\"true\" tabindex=\"-1\" title=\"Permalink\">¶</a>Repeat-2</h1>\n"
             ]
         }
     ]

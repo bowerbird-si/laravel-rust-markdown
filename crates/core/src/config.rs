@@ -122,6 +122,7 @@ pub enum SlugUniqueness {
     #[default]
     Document,
     /// Unique across conversions sharing an environment, including its clones.
+    /// Retains every allocated slug for the lifetime of that environment.
     Environment,
     /// Do not add collision suffixes.
     None,
@@ -154,8 +155,10 @@ pub struct SlugNormalizerConfig {
     pub max_length: usize,
     /// Where collision suffixes are allocated.
     pub unique: SlugUniqueness,
-    /// Text prepended before normalization.
+    /// Rust mapping of League's normalization context prefix, not its configuration schema.
     pub prefix: String,
+    /// League's pre-normalized reserved slugs, seeded into each uniqueness scope.
+    pub reserved: Vec<String>,
 }
 
 impl Default for SlugNormalizerConfig {
@@ -164,6 +167,7 @@ impl Default for SlugNormalizerConfig {
             max_length: 255,
             unique: SlugUniqueness::Document,
             prefix: String::new(),
+            reserved: Vec::new(),
         }
     }
 }
@@ -228,15 +232,28 @@ impl Default for HeadingPermalinkConfig {
 }
 
 /// League's `table` settings.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct TableConfig {
+    /// Stop retaining body rows once this many missing cells have been filled in one table.
+    pub max_autocompleted_cells: usize,
     /// Optional HTML wrapper applied around each table.
     pub wrap: TableWrapConfig,
     /// Optional class on the table.
     pub class: Option<String>,
     /// Override HTML attributes by alignment name (`left`, `center`, or `right`).
     pub alignment_attributes: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
+}
+
+impl Default for TableConfig {
+    fn default() -> Self {
+        Self {
+            max_autocompleted_cells: 10_000,
+            wrap: TableWrapConfig::default(),
+            class: None,
+            alignment_attributes: Default::default(),
+        }
+    }
 }
 
 /// League's `table.wrap` settings.
@@ -355,8 +372,11 @@ pub struct MarkdownConfig {
     pub html_input: HtmlInput,
     /// Permit risky link and image URLs, as PHP does by default.
     pub allow_unsafe_links: bool,
-    /// Soft limit on open containers. Further block markers remain text.
+    /// Soft limit on supported block openings. Excess markers remain text.
     pub max_nesting_level: usize,
+    /// League's delimiter budget. When finite, reject a source line containing more than
+    /// this many potential delimiter characters, before parsing.
+    pub max_delimiters_per_line: usize,
     /// Hard AST depth limit checked before owned snapshot and rendering.
     pub max_parse_depth: usize,
     /// Input byte limit checked before parsing, or `None` for no byte limit.
@@ -383,6 +403,7 @@ impl Default for MarkdownConfig {
             html_input: HtmlInput::Strip,
             allow_unsafe_links: true,
             max_nesting_level: usize::MAX,
+            max_delimiters_per_line: usize::MAX,
             max_parse_depth: 256,
             max_input_bytes: None,
             slug_normalizer: SlugNormalizerConfig::default(),

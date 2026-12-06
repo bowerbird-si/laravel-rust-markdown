@@ -23,6 +23,9 @@ pub trait NodeRenderer: Send + Sync {
 /// League's HTML element helper. Attribute values are escaped, while the body
 /// must be trusted, already-rendered HTML.
 ///
+/// Tag names, attribute names, and the HTML body are emitted verbatim and must be trusted
+/// application strings. Only attribute values are HTML-escaped by this type.
+///
 /// ```
 /// use laravel_rust_markdown_core::HtmlElement;
 /// let mut el = HtmlElement::new("s", "old");
@@ -37,7 +40,7 @@ pub struct HtmlElement {
 }
 
 impl HtmlElement {
-    /// Construct a normal opening and closing tag around an HTML body.
+    /// Construct an element from a trusted tag name and a pre-rendered HTML body.
     pub fn new(tag: impl Into<String>, body: impl Into<String>) -> Self {
         Self {
             tag: tag.into(),
@@ -47,7 +50,7 @@ impl HtmlElement {
         }
     }
 
-    /// Construct a self-closing element such as League's `<hr />`.
+    /// Construct a self-closing element such as League's `<hr />` from a trusted tag name.
     pub fn void(tag: impl Into<String>) -> Self {
         Self {
             void: true,
@@ -55,7 +58,8 @@ impl HtmlElement {
         }
     }
 
-    /// Set an HTML attribute while retaining attribute insertion order.
+    /// Set an attribute while retaining insertion order. The name is verbatim and must be
+    /// trusted. The value is HTML-escaped when displayed.
     pub fn set_attribute(&mut self, name: impl Into<String>, value: impl Into<String>) -> &mut Self {
         let name = name.into();
         let value = value.into();
@@ -94,6 +98,7 @@ struct State<'env> {
     env: &'env Environment,
     document_slugs: History,
     tag_filter: Option<regex::Regex>,
+    custom_depth: usize,
 }
 
 /// The active League-style child renderer and renderer chain.
@@ -110,7 +115,7 @@ impl RenderContext<'_, '_> {
         self.state.children(node.0)
     }
 
-    /// Delegate the current node to the next renderer, then to the built-in renderer.
+    /// Delegate the current node to the remaining priority-ordered renderers.
     pub fn render_default(&mut self, node: &NodeRef<'_>) -> Result<String, MarkdownError> {
         if !std::ptr::eq(self.current, node.0) {
             return self.state.node(node.0, 0, node.0.attributes.clone());
@@ -162,42 +167,187 @@ pub(crate) fn render(document: &Document, env: &Environment) -> Result<String, M
         env,
         document_slugs: History::default(),
         tag_filter,
+        custom_depth: 0,
     }
     .node(&document.0, 0, BTreeMap::new())
 }
 
+// A built-in enters its children in document order and finishes after their frames.
+struct Frame<'n> {
+    node: &'n Node,
+    attrs: BTreeMap<String, String>,
+    filtered_raw: bool,
+    children: std::slice::Iter<'n, Node>,
+    document_notes: Option<std::slice::Iter<'n, Node>>,
+    body: String,
+    secondary: String,
+    count: usize,
+    secondary_count: usize,
+}
+
+impl<'n> Frame<'n> {
+    fn new(node: &'n Node, attrs: BTreeMap<String, String>, filtered_raw: bool) -> Self {
+        let children = if NodeRef(node).kind() == NodeKind::Image {
+            [].iter()
+        } else {
+            node.children.iter()
+        };
+        let document_notes = (NodeRef(node).kind() == NodeKind::Document).then(|| children.clone());
+        Self {
+            node,
+            attrs,
+            filtered_raw,
+            children,
+            document_notes,
+            body: String::new(),
+            secondary: String::new(),
+            count: 0,
+            secondary_count: 0,
+        }
+    }
+
+    fn next_child(&mut self) -> Option<&'n Node> {
+        if let Some(notes) = &mut self.document_notes {
+            let footnote = |n: &&Node| NodeRef(n).kind() == NodeKind::Footnote;
+            self.children
+                .find(|n| !footnote(n))
+                .or_else(|| notes.find(footnote))
+        } else {
+            self.children.next()
+        }
+    }
+
+    fn append(&mut self, child: &Node, html: String, separator: &str) {
+        let secondary = match NodeRef(self.node).kind() {
+            NodeKind::Document => NodeRef(child).kind() == NodeKind::Footnote,
+            NodeKind::Table => self.count != 0,
+            _ => false,
+        };
+        let (out, count) = if secondary {
+            (&mut self.secondary, &mut self.secondary_count)
+        } else {
+            (&mut self.body, &mut self.count)
+        };
+        if *count != 0 && is_block(child) {
+            out.push_str(separator);
+        }
+        if out.is_empty() {
+            *out = html;
+        } else {
+            out.push_str(&html);
+        }
+        *count += 1;
+    }
+}
+
+enum Dispatch {
+    Complete(String),
+    Builtin(bool),
+}
+
 impl State<'_> {
-    fn node(
+    fn dispatch(
         &mut self,
         node: &Node,
         start: usize,
-        attrs: BTreeMap<String, String>,
-    ) -> Result<String, MarkdownError> {
-        let env = self.env;
+        attrs: &BTreeMap<String, String>,
+    ) -> Result<Dispatch, MarkdownError> {
         let view = NodeRef(node);
-        if let Some(renderers) = env.renderers.get(&view.kind()) {
-            for (i, (_, renderer)) in renderers.iter().enumerate().skip(start) {
-                let mut ctx = RenderContext {
-                    state: self,
-                    next: i + 1,
-                    current: node,
-                    attrs: attrs.clone(),
-                };
-                if let Some(html) = renderer.render(&view, &mut ctx)? {
-                    return Ok(html);
+        let kind = view.kind();
+        let raw = matches!(kind, NodeKind::HtmlBlock | NodeKind::HtmlInline);
+        let (extension, priority) = match kind {
+            NodeKind::HtmlBlock | NodeKind::HtmlInline if self.env.has(Extension::DisallowedRawHtml) => {
+                (Extension::DisallowedRawHtml, 50)
+            }
+            NodeKind::Table | NodeKind::TableRow | NodeKind::TableCell => (Extension::Table, 0),
+            NodeKind::Footnote | NodeKind::FootnoteReference => (Extension::Footnote, 0),
+            NodeKind::TaskListItemMarker => (Extension::TaskList, 0),
+            NodeKind::Strikethrough => (Extension::Strikethrough, 0),
+            _ => (Extension::CommonMarkCore, 0),
+        };
+        let builtin = kind != NodeKind::Other && self.env.has(extension);
+        let env = self.env;
+        if let Some(renderers) = env.renderers.get(&kind) {
+            for (i, (custom_priority, renderer)) in renderers.iter().enumerate().skip(start) {
+                // League queues extensions after explicit registrations, so custom ties run first.
+                if builtin && *custom_priority < priority {
+                    break;
+                }
+                // Only user callbacks can re-enter rendering on the Rust call stack.
+                if self.custom_depth >= 32 {
+                    return Err(MarkdownError::NestingLimitExceeded);
+                }
+                self.custom_depth += 1;
+                let output = renderer.render(
+                    &view,
+                    &mut RenderContext {
+                        state: self,
+                        next: i + 1,
+                        current: node,
+                        attrs: attrs.clone(),
+                    },
+                );
+                self.custom_depth -= 1;
+                if let Some(html) = output? {
+                    return Ok(Dispatch::Complete(html));
                 }
             }
         }
-        self.builtin(node, attrs)
+        if builtin {
+            Ok(Dispatch::Builtin(raw && priority == 50))
+        } else {
+            Err(MarkdownError::Render(format!(
+                "no matching renderer for {kind:?}"
+            )))
+        }
+    }
+
+    fn node(
+        &mut self,
+        mut node: &Node,
+        start: usize,
+        mut attrs: BTreeMap<String, String>,
+    ) -> Result<String, MarkdownError> {
+        let mut frames = Vec::<Frame<'_>>::new();
+        let mut dispatch = self.dispatch(node, start, &attrs)?;
+        'next_node: loop {
+            let mut html = match dispatch {
+                Dispatch::Complete(html) => html,
+                Dispatch::Builtin(filtered_raw) => {
+                    let mut frame = Frame::new(node, attrs, filtered_raw);
+                    if let Some(child) = frame.next_child() {
+                        frames.push(frame);
+                        node = child;
+                        attrs = node.attributes.clone();
+                        dispatch = self.dispatch(node, 0, &attrs)?;
+                        continue 'next_node;
+                    }
+                    self.builtin(frame)?
+                }
+            };
+            loop {
+                let Some(frame) = frames.last_mut() else {
+                    return Ok(html);
+                };
+                frame.append(node, html, &self.env.config().renderer.block_separator);
+                if let Some(child) = frame.next_child() {
+                    node = child;
+                    attrs = node.attributes.clone();
+                    dispatch = self.dispatch(node, 0, &attrs)?;
+                    continue 'next_node;
+                }
+                let Some(frame) = frames.pop() else {
+                    unreachable!("a completed frame is still on the stack");
+                };
+                node = frame.node;
+                html = self.builtin(frame)?;
+            }
+        }
     }
 
     fn children(&mut self, node: &Node) -> Result<String, MarkdownError> {
-        self.siblings(node.children.iter())
-    }
-
-    fn siblings<'n>(&mut self, nodes: impl Iterator<Item = &'n Node>) -> Result<String, MarkdownError> {
         let mut out = String::new();
-        for (i, child) in nodes.enumerate() {
+        for (i, child) in node.children.iter().enumerate() {
             if i != 0 && is_block(child) {
                 out.push_str(&self.env.config().renderer.block_separator);
             }
@@ -206,7 +356,16 @@ impl State<'_> {
         Ok(out)
     }
 
-    fn builtin(&mut self, node: &Node, attrs: BTreeMap<String, String>) -> Result<String, MarkdownError> {
+    fn builtin(&mut self, frame: Frame<'_>) -> Result<String, MarkdownError> {
+        let Frame {
+            node,
+            attrs,
+            filtered_raw,
+            body,
+            secondary,
+            count,
+            ..
+        } = frame;
         use NodeValue as N;
         let c = self.env.config();
         let inner = c.renderer.inner_separator.as_str();
@@ -218,19 +377,19 @@ impl State<'_> {
         };
 
         Ok(match value {
-            N::Document => self.document(node)?,
-            N::Paragraph if node.tight => self.children(node)?,
-            N::Paragraph => element("p", self.children(node)?),
-            N::Heading(h) => self.heading(node, h.level, &attrs)?,
+            N::Document => self.document(body, secondary),
+            N::Paragraph if node.tight => body,
+            N::Paragraph => element("p", body),
+            N::Heading(h) => self.heading(node, h.level, body, &attrs),
             N::ThematicBreak(_) => "<hr />".into(),
-            N::BlockQuote => element("blockquote", format!("{inner}{}{inner}", self.children(node)?)),
+            N::BlockQuote => element("blockquote", format!("{inner}{}{inner}", body)),
             N::List(list) => {
                 let tag = if list.list_type == ListType::Ordered {
                     "ol"
                 } else {
                     "ul"
                 };
-                let body = format!("{inner}{}{inner}", self.children(node)?);
+                let body = format!("{inner}{}{inner}", body);
                 let mut result = element_with_attrs(tag, body, &attrs);
                 if list.list_type == ListType::Ordered && list.start != 1 {
                     result.set_attribute("start", list.start.to_string());
@@ -238,7 +397,7 @@ impl State<'_> {
                 result.to_string()
             }
             N::Item(_) | N::TaskItem(_) => {
-                let mut body = self.children(node)?;
+                let mut body = body;
                 if node.children.first().is_some_and(|n| is_block(n) && !n.tight) {
                     body.insert(0, '\n');
                 }
@@ -250,21 +409,29 @@ impl State<'_> {
             N::CodeBlock(code) => {
                 let mut content = element_with_attrs("code", escape(&code.literal, true), &attrs);
                 if let Some(language) = code.info.split_whitespace().next() {
-                    content.set_attribute("class", format!("language-{language}"));
+                    let class = if language.starts_with("language-") {
+                        language.to_owned()
+                    } else {
+                        format!("language-{language}")
+                    };
+                    content.set_attribute("class", class);
                 }
                 format!("<pre>{content}</pre>")
             }
-            N::HtmlBlock(raw) => self.raw(raw.literal.strip_suffix('\n').unwrap_or(&raw.literal)),
-            N::HtmlInline(raw) => self.raw(raw),
+            N::HtmlBlock(raw) => self.raw(
+                raw.literal.strip_suffix('\n').unwrap_or(&raw.literal),
+                filtered_raw,
+            ),
+            N::HtmlInline(raw) => self.raw(raw, filtered_raw),
             N::Text(text) => escape(text, true),
             N::Code(code) => element("code", escape(&code.literal, true)),
             N::SoftBreak => c.renderer.soft_break.clone(),
             N::LineBreak => "<br />\n".into(),
-            N::Emph(_) => self.emphasis(node, false, &attrs)?,
-            N::Strong(_) => self.emphasis(node, true, &attrs)?,
-            N::Strikethrough(_) => element("del", self.children(node)?),
+            N::Emph(_) => self.emphasis(node, false, body, &attrs),
+            N::Strong(_) => self.emphasis(node, true, body, &attrs),
+            N::Strikethrough(_) => element("del", body),
             N::Link(link) => {
-                let mut html = element_with_attrs("a", self.children(node)?, &attrs);
+                let mut html = element_with_attrs("a", body, &attrs);
                 if c.allow_unsafe_links || !unsafe_link(&link.url) {
                     html.set_attribute("href", url(&link.url));
                 }
@@ -284,17 +451,17 @@ impl State<'_> {
                     html.set_attribute(key, value);
                 }
                 html.set_attribute("src", src)
-                    .set_attribute("alt", NodeRef(node).text());
+                    .set_attribute("alt", node.text(true));
                 if !link.title.is_empty() {
                     html.set_attribute("title", &link.title);
                 }
                 html.to_string()
             }
-            N::Table(_) => self.table(node, &attrs)?,
-            N::TableRow(_) => element("tr", format!("{inner}{}{inner}", self.children(node)?)),
+            N::Table(_) => self.table(count != 0, body, secondary, &attrs)?,
+            N::TableRow(_) => element("tr", format!("{inner}{}{inner}", body)),
             N::TableCell => {
                 let tag = if node.header_cell { "th" } else { "td" };
-                let mut cell = element_with_attrs(tag, self.children(node)?, &attrs);
+                let mut cell = element_with_attrs(tag, body, &attrs);
                 let alignment = match node.alignment {
                     Some(TableAlignment::Left) => Some("left"),
                     Some(TableAlignment::Right) => Some("right"),
@@ -323,15 +490,12 @@ impl State<'_> {
                 sup.set_attribute("id", reference_id(&f.ref_id_prefix, &label, r.ref_num));
                 sup.to_string()
             }
-            N::FootnoteDefinition(f) => self.footnote(node, f, &attrs)?,
-            _ => self.children(node)?,
+            N::FootnoteDefinition(f) => self.footnote(f, body, &attrs),
+            _ => return Err(MarkdownError::Render("unsupported Markdown node".into())),
         })
     }
 
-    fn document(&mut self, node: &Node) -> Result<String, MarkdownError> {
-        let is_footnote = |node: &&Node| NodeRef(node).kind() == NodeKind::Footnote;
-        let mut body = self.siblings(node.children.iter().filter(|n| !is_footnote(n)))?;
-        let notes = self.siblings(node.children.iter().filter(is_footnote))?;
+    fn document(&self, mut body: String, notes: String) -> String {
         if !notes.is_empty() {
             let config = self.env.config();
             let hr = if config.footnote.container_add_hr {
@@ -351,17 +515,18 @@ impl State<'_> {
         if !body.is_empty() {
             body.push('\n');
         }
-        Ok(body)
+        body
     }
 
-    fn raw(&self, raw: &str) -> String {
+    fn raw(&self, raw: &str, filtered: bool) -> String {
         match self.env.config().html_input {
             HtmlInput::Strip => String::new(),
             HtmlInput::Escape => escape(raw, false),
-            HtmlInput::Allow => self.tag_filter.as_ref().map_or_else(
+            HtmlInput::Allow if filtered => self.tag_filter.as_ref().map_or_else(
                 || raw.to_owned(),
                 |filter| filter.replace_all(raw, "&lt;$1").into_owned(),
             ),
+            HtmlInput::Allow => raw.to_owned(),
         }
     }
 
@@ -369,8 +534,9 @@ impl State<'_> {
         &mut self,
         node: &Node,
         strong: bool,
+        body: String,
         attrs: &BTreeMap<String, String>,
-    ) -> Result<String, MarkdownError> {
+    ) -> String {
         let c = &self.env.config().commonmark;
         let delimiter = node.delimiter.unwrap_or('*');
         let allowed = (if strong { c.enable_strong } else { c.enable_em })
@@ -379,12 +545,11 @@ impl State<'_> {
             } else {
                 c.use_asterisk
             });
-        let body = self.children(node)?;
         if allowed {
-            Ok(element_with_attrs(if strong { "strong" } else { "em" }, body, attrs).to_string())
+            element_with_attrs(if strong { "strong" } else { "em" }, body, attrs).to_string()
         } else {
             let marker = delimiter.to_string().repeat(if strong { 2 } else { 1 });
-            Ok(format!("{marker}{body}{marker}"))
+            format!("{marker}{body}{marker}")
         }
     }
 
@@ -392,12 +557,12 @@ impl State<'_> {
         &mut self,
         node: &Node,
         level: u8,
+        mut body: String,
         attrs: &BTreeMap<String, String>,
-    ) -> Result<String, MarkdownError> {
+    ) -> String {
         let c = self.env.config();
         let cfg = &c.heading_permalink;
         let tag = format!("h{level}");
-        let mut body = self.children(node)?;
         let mut attrs = attrs.clone();
         if self.env.has(Extension::HeadingPermalink)
             && (cfg.min_heading_level..=cfg.max_heading_level).contains(&level)
@@ -433,22 +598,25 @@ impl State<'_> {
                 }
             }
         }
-        Ok(element_with_attrs(&tag, body, &attrs).to_string())
+        element_with_attrs(&tag, body, &attrs).to_string()
     }
 
-    fn table(&mut self, node: &Node, attrs: &BTreeMap<String, String>) -> Result<String, MarkdownError> {
+    fn table(
+        &self,
+        has_header: bool,
+        header: String,
+        body: String,
+        attrs: &BTreeMap<String, String>,
+    ) -> Result<String, MarkdownError> {
         let c = self.env.config();
         let sep = &c.renderer.block_separator;
         let inner = &c.renderer.inner_separator;
-        let mut rows = node.children.iter();
         let mut table = String::new();
-        if let Some(header) = rows.next() {
-            let content = self.node(header, 0, header.attributes.clone())?;
-            table.push_str(&format!("<thead>{inner}{content}{inner}</thead>"));
+        if has_header {
+            table.push_str(&format!("<thead>{inner}{header}{inner}</thead>"));
         }
-        let content = self.siblings(rows)?;
-        if !content.is_empty() {
-            table.push_str(&format!("{sep}<tbody>{inner}{content}{inner}</tbody>"));
+        if !body.is_empty() {
+            table.push_str(&format!("{sep}<tbody>{inner}{body}{inner}</tbody>"));
         }
         let mut result = element_with_attrs("table", format!("{inner}{}{inner}", table.trim()), attrs);
         if let Some(class) = &c.table.class {
@@ -470,10 +638,10 @@ impl State<'_> {
 
     fn footnote(
         &mut self,
-        node: &Node,
         note: &NodeFootnoteDefinition,
+        mut content: String,
         attrs: &BTreeMap<String, String>,
-    ) -> Result<String, MarkdownError> {
+    ) -> String {
         let c = self.env.config();
         let f = &c.footnote;
         let label = note.name.to_lowercase();
@@ -487,7 +655,6 @@ impl State<'_> {
             links.push_str("&nbsp;");
             links.push_str(&a.to_string());
         }
-        let mut content = self.children(node)?;
         if let Some(before) = content.strip_suffix("</p>") {
             content = format!("{before}{links}</p>");
         } else {
@@ -497,7 +664,7 @@ impl State<'_> {
         li.set_attribute("class", &f.footnote_class)
             .set_attribute("id", format!("{}{label}", f.footnote_id_prefix))
             .set_attribute("role", "doc-endnote");
-        Ok(li.to_string())
+        li.to_string()
     }
 }
 
@@ -551,8 +718,13 @@ fn escape(text: &str, quotes: bool) -> String {
 fn url(input: &str) -> String {
     use std::fmt::Write;
     let mut out = String::with_capacity(input.len());
-    for b in input.bytes() {
-        if b.is_ascii_alphanumeric() || b"-_.~:/?#[]@!$&'()*+,;=%".contains(&b) {
+    for (i, b) in input.bytes().enumerate() {
+        let escaped = b == b'%'
+            && input
+                .as_bytes()
+                .get(i + 1..i + 3)
+                .is_some_and(|pair| pair.iter().all(u8::is_ascii_hexdigit));
+        if escaped || b.is_ascii_alphanumeric() || b"-_.~:/?#@!$&'()*+,;=".contains(&b) {
             out.push(char::from(b));
         } else {
             let _ = write!(out, "%{b:02X}");
@@ -582,7 +754,13 @@ fn unsafe_link(url: &str) -> bool {
                 "file" | "javascript" | "vbscript" => true,
                 "data" => !["png", "gif", "jpeg", "webp"].iter().any(|kind| {
                     url.split_once(':').is_some_and(|(_, rest)| {
-                        rest.to_ascii_lowercase().starts_with(&format!("image/{kind};"))
+                        let prefix = format!("image/{kind}");
+                        rest.get(..prefix.len())
+                            .is_some_and(|media| media.eq_ignore_ascii_case(&prefix))
+                            && rest
+                                .as_bytes()
+                                .get(prefix.len())
+                                .is_some_and(|b| matches!(b, b';' | b','))
                     })
                 }),
                 _ => false,

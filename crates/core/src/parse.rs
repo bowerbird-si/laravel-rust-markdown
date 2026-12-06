@@ -29,14 +29,25 @@ pub(crate) fn parse(input: &str, env: &Environment) -> Result<Document, Markdown
     // real block openers, leaving literal markers in code and raw HTML untouched.
     let normalized = input.replace("\r\n", "\n").replace('\r', "\n").replace('\0', "�");
     let source = normalized.strip_prefix('\u{feff}').unwrap_or(&normalized);
+    if c.max_delimiters_per_line != usize::MAX
+        && source.lines().any(|line| {
+            line.bytes()
+                .filter(|b| matches!(b, b'*' | b'_' | b'~' | b'\'' | b'"'))
+                .nth(c.max_delimiters_per_line)
+                .is_some()
+        })
+    {
+        return Err(MarkdownError::DelimiterLimitExceeded);
+    }
+
     let lines = Lines::new(source);
     let arena = Arena::new();
     let root = comrak::parse_document(&arena, source, &options);
-    // Check before flattening and before doing any recursive work on this tree.
     check_depth(root, c.max_parse_depth)?;
     let markers = block_edits(root, &lines, env);
     if markers.is_empty() {
-        return Ok(Document(snapshot(root, &lines, false, false, None)));
+        trim_tables(root, c.table.max_autocompleted_cells);
+        return Ok(Document(snapshot(root, &lines)));
     }
 
     let mut rewritten = String::with_capacity(source.len().saturating_add(markers.len()));
@@ -50,18 +61,43 @@ pub(crate) fn parse(input: &str, env: &Environment) -> Result<Document, Markdown
     let arena = Arena::new();
     let root = comrak::parse_document(&arena, &rewritten, &options);
     check_depth(root, c.max_parse_depth)?;
-    Ok(Document(snapshot(
-        root,
-        &Lines::new(&rewritten),
-        false,
-        false,
-        None,
-    )))
+    trim_tables(root, c.table.max_autocompleted_cells);
+    Ok(Document(snapshot(root, &Lines::new(&rewritten))))
+}
+
+fn trim_tables(root: Parsed<'_>, limit: usize) {
+    // Comrak marks synthesized cells with an inverted column range. Preserve explicitly
+    // empty cells and stop at the first row that cannot be completed, as League does.
+    for table in root
+        .descendants()
+        .filter(|n| matches!(n.data.borrow().value, NodeValue::Table(_)))
+    {
+        let mut remaining = limit;
+        let mut row = table.first_child().and_then(|header| header.next_sibling());
+        while let Some(current) = row {
+            row = current.next_sibling();
+            let missing = current
+                .children()
+                .filter(|cell| {
+                    let pos = cell.data.borrow().sourcepos;
+                    pos.end.column < pos.start.column
+                })
+                .count();
+            if let Some(next) = remaining.checked_sub(missing) {
+                remaining = next;
+            } else {
+                current.detach();
+                while let Some(excess) = row {
+                    row = excess.next_sibling();
+                    excess.detach();
+                }
+            }
+        }
+    }
 }
 
 fn check_depth(root: Parsed<'_>, limit: usize) -> Result<(), MarkdownError> {
-    // Comrak's traversal and arena destruction are iterative. Bound the depth of the
-    // recursive owned tree even if an application accidentally configures a huge limit.
+    // Keep the owned tree bounded even when the caller configures a very large limit.
     let limit = limit.min(512);
     let mut depth = 0;
     for edge in root.traverse() {
@@ -94,10 +130,16 @@ impl<'a> Lines<'a> {
     }
 
     fn offset(&self, location: LineColumn) -> Option<usize> {
-        let start = *self.offsets.get(location.line.checked_sub(1)?)?;
+        let line = location.line.checked_sub(1)?;
+        let start = *self.offsets.get(line)?;
+        // Source columns are byte offsets. Bound the lookup by the next line,
+        // without scanning any bytes on the current line.
+        let end = self
+            .offsets
+            .get(line + 1)
+            .map_or(self.source.len(), |next| next - 1);
         let offset = start.checked_add(location.column.checked_sub(1)?)?;
-        let rest = self.source.get(start..offset)?;
-        (!rest.contains('\n')).then_some(offset)
+        (offset <= end && self.source.is_char_boundary(offset)).then_some(offset)
     }
 
     fn delimiter(&self, location: LineColumn) -> Option<char> {
@@ -107,11 +149,14 @@ impl<'a> Lines<'a> {
 
 // Lists use one level for the list and one for the item, as in League's block parser.
 // Comrak's AST identifies actual markers, so the rewriting does not touch fenced code,
-// thematic rules, or delimiter-looking text that was not parsed as a block opener.
+// or delimiter-looking text that was not parsed as a supported block opener.
 fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeMap<usize, String> {
     let c = env.config();
     let mut edits = BTreeMap::<usize, String>::new();
-    let mut pending = vec![(root, 0, false, None)];
+    if c.max_nesting_level == usize::MAX && c.commonmark.unordered_list_markers == ['-', '+', '*'] {
+        return edits;
+    }
+    let mut pending = vec![(root, 0usize, false, None)];
     while let Some((node, depth, rejected_list, flatten_column)) = pending.pop() {
         let ast = node.data.borrow();
         let mut next = depth;
@@ -139,7 +184,7 @@ fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeM
                     }
                     continue;
                 }
-                next += 1;
+                next = next.saturating_add(1);
             }
             NodeValue::List(list) => {
                 let rejected = depth >= c.max_nesting_level
@@ -148,7 +193,7 @@ fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeM
                             .commonmark
                             .unordered_list_markers
                             .contains(&char::from(list.bullet_char)));
-                next += 1;
+                next = next.saturating_add(1);
                 pending.extend(node.children().enumerate().map(|(index, child)| {
                     (
                         child,
@@ -172,7 +217,7 @@ fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeM
                         {
                             edits.insert(offset + marker, "\\".into());
                             let indentation = ast.sourcepos.start.column.saturating_sub(baseline);
-                            if indentation != 0 {
+                            if indentation != 0 && c.max_nesting_level != usize::MAX {
                                 // Comrak trims continuation indentation before inline parsing.
                                 // Preserve the whitespace beyond the first flattened list marker.
                                 let whitespace = "&#32;".repeat(indentation);
@@ -190,50 +235,104 @@ fn block_edits(root: Parsed<'_>, lines: &Lines<'_>, env: &Environment) -> BTreeM
                     );
                     continue;
                 }
-                next += 1;
+                next = next.saturating_add(1);
+            }
+            NodeValue::Heading(heading) if depth >= c.max_nesting_level => {
+                let marker = if heading.setext {
+                    // Comrak's heading span ends on the underline.
+                    let line = ast.sourcepos.end.line;
+                    lines.offset(LineColumn { line, column: 1 }).and_then(|start| {
+                        let end = lines.offsets.get(line).copied().unwrap_or(lines.source.len());
+                        lines.source[start..end].rfind(['-', '=']).map(|i| start + i)
+                    })
+                } else {
+                    lines.offset(ast.sourcepos.start)
+                };
+                if let Some(marker) = marker {
+                    edits.insert(marker, "\\".into());
+                }
+            }
+            NodeValue::ThematicBreak(_) if depth >= c.max_nesting_level => {
+                if let Some(offset) = lines.offset(ast.sourcepos.start) {
+                    edits.insert(offset, "\\".into());
+                }
             }
             _ => {}
         }
-        pending.extend(node.children().map(|child| (child, next, false, flatten_column)));
+        pending.extend(
+            node.children()
+                .filter(|child| child.data.borrow().value.block())
+                .map(|child| (child, next, false, flatten_column)),
+        );
     }
     edits
 }
 
-fn snapshot(
-    parsed: Parsed<'_>,
-    lines: &Lines<'_>,
-    parent_tight: bool,
-    header: bool,
-    alignments: Option<&[comrak::nodes::TableAlignment]>,
-) -> Node {
-    let ast = parsed.data.borrow();
-    let mut node = Node::new(Value::Parsed(ast.value.clone()));
-    let child_tight = match &ast.value {
-        NodeValue::List(list) => list.tight,
-        NodeValue::Item(_) | NodeValue::TaskItem(_) => parent_tight,
-        _ => false,
-    };
-    node.tight = parent_tight && matches!(ast.value, NodeValue::Paragraph);
-    let next_alignments = match &ast.value {
-        NodeValue::Table(table) => Some(table.alignments.as_slice()),
-        NodeValue::TableRow(_) => alignments,
-        _ => None,
-    };
-    let next_header = matches!(&ast.value, NodeValue::TableRow(row) if row.header);
-    node.header_cell = header;
-    if matches!(ast.value, NodeValue::Emph(_) | NodeValue::Strong(_)) {
-        node.delimiter = lines
-            .delimiter(ast.sourcepos.start)
-            .filter(|c| matches!(c, '*' | '_'));
+fn snapshot(root: Parsed<'_>, lines: &Lines<'_>) -> Node {
+    struct Frame {
+        node: Node,
+        parent_tight: bool,
+        tight: bool,
+        header: bool,
     }
-    for (i, child) in parsed.children().enumerate() {
-        let mut child = snapshot(child, lines, child_tight, next_header, next_alignments);
-        if matches!(ast.value, NodeValue::TableRow(_)) {
-            child.alignment = alignments.and_then(|a| a.get(i)).copied();
+
+    let mut stack = Vec::<Frame>::new();
+    for edge in root.traverse() {
+        match edge {
+            NodeEdge::Start(parsed) => {
+                let ast = parsed.data.borrow();
+                let parent = stack.last();
+                let parent_tight = parent.is_some_and(|p| p.tight);
+                let mut node = Node::new(Value::Parsed(ast.value.clone()));
+                let tight = match &ast.value {
+                    NodeValue::List(list) => list.tight,
+                    NodeValue::Item(_) | NodeValue::TaskItem(_) => parent_tight,
+                    _ => false,
+                };
+                node.tight = parent_tight && matches!(ast.value, NodeValue::Paragraph);
+                node.header_cell = parent.is_some_and(|p| p.header);
+                if matches!(ast.value, NodeValue::TableCell)
+                    && let (Some(row), Some(table)) = (parent, stack.iter().rev().nth(1))
+                    && let Value::Parsed(NodeValue::Table(table)) = &table.node.value
+                {
+                    node.alignment = table.alignments.get(row.node.children.len()).copied();
+                }
+                if matches!(ast.value, NodeValue::Emph(_) | NodeValue::Strong(_)) {
+                    node.delimiter = lines
+                        .delimiter(ast.sourcepos.start)
+                        .filter(|c| matches!(c, '*' | '_'));
+                }
+                let header = matches!(&ast.value, NodeValue::TableRow(row) if row.header);
+                stack.push(Frame {
+                    node,
+                    parent_tight,
+                    tight,
+                    header,
+                });
+            }
+            NodeEdge::End(_) => {
+                let Some(Frame {
+                    mut node,
+                    parent_tight,
+                    ..
+                }) = stack.pop()
+                else {
+                    unreachable!("AST traversal ends only opened nodes");
+                };
+                finish_task_item(&mut node, parent_tight);
+                if let Some(parent) = stack.last_mut() {
+                    parent.node.children.push(node);
+                } else {
+                    return node;
+                }
+            }
         }
-        node.children.push(child);
     }
-    if let NodeValue::TaskItem(task) = &ast.value {
+    unreachable!("AST traversal has a root");
+}
+
+fn finish_task_item(node: &mut Node, parent_tight: bool) {
+    if let Value::Parsed(NodeValue::TaskItem(task)) = &node.value {
         let marker = task.symbol.is_some();
         if let Some(paragraph) = node.children.first_mut()
             && matches!(paragraph.value, Value::Parsed(NodeValue::Paragraph))
@@ -256,5 +355,57 @@ fn snapshot(
             node.children.insert(0, paragraph);
         }
     }
-    node
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{MarkdownConfig, MarkdownConverter};
+
+    #[test]
+    fn line_offsets_cover_long_flat_input_in_reverse_order() -> Result<(), MarkdownError> {
+        // Every lookup addresses its line directly. Walking these positions backwards
+        // also guards against an optimization that only works for monotonic lookups.
+        const SPANS: usize = 32_768;
+        let mut source = "*é* **x** ".repeat(SPANS);
+        let newline = source.len();
+        source.push_str("\nlast");
+        let lines = Lines::new(&source);
+        for i in (0..SPANS).rev() {
+            let start = i * "*é* **x** ".len();
+            assert_eq!(
+                lines.offset(LineColumn {
+                    line: 1,
+                    column: start + 1
+                }),
+                Some(start)
+            );
+            assert_eq!(
+                lines.offset(LineColumn {
+                    line: 1,
+                    column: start + 3
+                }),
+                None
+            );
+        }
+        assert_eq!(
+            lines.offset(LineColumn {
+                line: 1,
+                column: newline + 1
+            }),
+            Some(newline)
+        );
+        assert_eq!(
+            lines.offset(LineColumn {
+                line: 1,
+                column: newline + 2
+            }),
+            None
+        );
+        assert_eq!(lines.offset(LineColumn { line: 2, column: 1 }), Some(newline + 1));
+        let html = MarkdownConverter::new(Environment::new(MarkdownConfig::default())).convert(&source)?;
+        assert_eq!(html.content().matches("<em>é</em>").count(), SPANS);
+        assert_eq!(html.content().matches("<strong>x</strong>").count(), SPANS);
+        Ok(())
+    }
 }

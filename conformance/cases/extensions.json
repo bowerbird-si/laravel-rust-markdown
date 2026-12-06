@@ -86,8 +86,11 @@
           "heading_permalink"
         ],
         "slug_normalizer": {
-          "prefix": "Pré ",
-          "max_length": 6
+          "max_length": 4
+        },
+        "heading_permalink": {
+          "id_prefix": "doc",
+          "fragment_prefix": "doc"
         }
       },
       "passes": 1
@@ -139,6 +142,36 @@
         }
       },
       "passes": 2
+    },
+    {
+      "id": "inline-footnotes",
+      "fn": "convert",
+      "input": "A^[an *inline* note], B^[next].",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "footnote"
+        ]
+      },
+      "passes": 1
+    },
+    {
+      "id": "heading-reserved",
+      "fn": "convert",
+      "input": "# Repeat\n\n# Repeat\n\n# Repeat-2",
+      "config": {
+        "extensions": [
+          "commonmark_core",
+          "heading_permalink"
+        ],
+        "slug_normalizer": {
+          "reserved": [
+            "repeat",
+            "repeat-1"
+          ]
+        }
+      },
+      "passes": 1
     }
   ]
 }

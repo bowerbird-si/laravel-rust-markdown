@@ -134,9 +134,7 @@ impl<'a> NodeRef<'a> {
 
     /// Collect descendant text, without inline HTML tags or markup.
     pub fn text(&self) -> String {
-        let mut text = String::new();
-        self.0.append_text(&mut text);
-        text
+        self.0.text(false)
     }
 }
 
@@ -204,12 +202,18 @@ impl Node {
         }
     }
 
-    fn append_text(&self, out: &mut String) {
-        match &self.value {
-            Value::Parsed(NodeValue::Text(s)) => out.push_str(s),
-            Value::Parsed(NodeValue::Code(c)) => out.push_str(&c.literal),
-            Value::Parsed(NodeValue::SoftBreak | NodeValue::LineBreak) => out.push('\n'),
-            _ => self.children.iter().for_each(|node| node.append_text(out)),
+    pub(crate) fn text(&self, include_html: bool) -> String {
+        let mut text = String::new();
+        let mut pending = vec![self];
+        while let Some(node) = pending.pop() {
+            match &node.value {
+                Value::Parsed(NodeValue::Text(s)) => text.push_str(s),
+                Value::Parsed(NodeValue::Code(c)) => text.push_str(&c.literal),
+                Value::Parsed(NodeValue::HtmlInline(s)) if include_html => text.push_str(s),
+                Value::Parsed(NodeValue::SoftBreak | NodeValue::LineBreak) => text.push('\n'),
+                _ => pending.extend(node.children.iter().rev()),
+            }
         }
+        text
     }
 }

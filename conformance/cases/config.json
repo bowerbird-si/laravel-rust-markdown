@@ -107,6 +107,86 @@
         }
       },
       "passes": 1
+    },
+    {
+      "id": "nest-zero-heading",
+      "fn": "convert",
+      "input": "# Title",
+      "config": {
+        "max_nesting_level": 0
+      },
+      "passes": 1
+    },
+    {
+      "id": "nest-non-container-in-quote",
+      "fn": "convert",
+      "input": "> # Title",
+      "config": {
+        "max_nesting_level": 1
+      },
+      "passes": 1
+    },
+    {
+      "id": "default-nesting-disabled-bullets",
+      "fn": "convert",
+      "input": "- first\n  - second\n    - third",
+      "config": {
+        "commonmark": {
+          "unordered_list_markers": [
+            "+"
+          ]
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "delimiter-budget-at-limit",
+      "fn": "convert",
+      "input": "***a***",
+      "config": {
+        "max_delimiters_per_line": 6
+      },
+      "passes": 1
+    },
+    {
+      "id": "delimiter-budget-exceeded",
+      "fn": "convert",
+      "input": "*a* **b** *c*",
+      "config": {
+        "max_delimiters_per_line": 5
+      },
+      "passes": 1
+    },
+    {
+      "id": "table-autocompletion-budget",
+      "fn": "convert",
+      "input": "| a | b | c |\n| - | - | - |\n| first | |\n| second |\n| third | ok | ok |",
+      "config": {
+        "table": {
+          "max_autocompleted_cells": 1
+        }
+      },
+      "passes": 1
+    },
+    {
+      "id": "nest-zero-setext-and-rule",
+      "fn": "convert",
+      "input": "Title\n===\n\n---",
+      "config": {
+        "max_nesting_level": 0
+      },
+      "passes": 1
+    },
+    {
+      "id": "table-autocompletion-budget-zero",
+      "fn": "convert",
+      "input": "| a | b | c |\n| - | - | - |\n| first | | explicit |\n| omitted | |\n\n| d | e |\n| - | - |\n| second | valid |",
+      "config": {
+        "table": {
+          "max_autocompleted_cells": 0
+        }
+      },
+      "passes": 1
     }
   ]
 }

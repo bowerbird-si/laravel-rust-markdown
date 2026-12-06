@@ -21,7 +21,11 @@ oxblade = { version = "0.3.4", default-features = false }
 oxblade-laravel = "0.3.4"
 sha2 = "0.11"
 cap-std = "4"
+cap-fs-ext = "4"
 uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }
 
 [dev-dependencies]
 serde_json.workspace = true

@@ -122,6 +122,22 @@
         "allow_unsafe_links": false
       },
       "passes": 1
+    },
+    {
+      "id": "comma-data-image",
+      "fn": "convert",
+      "input": "![x](data:image/png,abc)",
+      "config": {
+        "allow_unsafe_links": false
+      },
+      "passes": 1
+    },
+    {
+      "id": "url-percent-and-brackets",
+      "fn": "convert",
+      "input": "[x](https://example.test/a%zz[b]%2f) ![y](/i%[x].png)",
+      "config": {},
+      "passes": 1
     }
   ]
 }

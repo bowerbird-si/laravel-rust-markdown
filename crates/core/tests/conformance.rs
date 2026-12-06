@@ -106,6 +106,14 @@ fn compare(inputs: &str, fixtures: &str) -> Result<(), Box<dyn std::error::Error
         }
         let converter = Arc::new(MarkdownConverter::new(env));
         let directive = CommonMarkDirective::new(Arc::clone(&converter));
+        if case.id == "delimiter-budget-exceeded" {
+            assert_eq!(expected, ["<p><em>a</em> **b** *c*</p>\n"]);
+            assert!(matches!(
+                converter.convert(&case.input),
+                Err(MarkdownError::DelimiterLimitExceeded)
+            ));
+            continue;
+        }
         let outputs = (0..case.passes)
             .map(|_| {
                 if case.operation == "directive" {
@@ -116,6 +124,19 @@ fn compare(inputs: &str, fixtures: &str) -> Result<(), Box<dyn std::error::Error
             })
             .collect::<Result<Vec<_>, _>>()?;
         let expected = match case.id.as_str() {
+            "inline-footnotes" => {
+                let [php] = expected.as_slice() else {
+                    panic!("expected one PHP rendering");
+                };
+                assert!(php.contains("id=\"fnref:an-inline-note\""));
+                assert!(php.contains("an *inline* note"));
+                vec![
+                    php.replace("an-inline-note", "__inline_1")
+                        .replace("fnref:next", "fnref:__inline_2")
+                        .replace("fn:next", "fn:__inline_2")
+                        .replace("an *inline* note", "an <em>inline</em> note"),
+                ]
+            }
             "disabled-strong-mixed" => {
                 assert_eq!(expected, ["<p>***x***</p>\n"]);
                 vec!["<p><em>**x**</em></p>\n".into()]

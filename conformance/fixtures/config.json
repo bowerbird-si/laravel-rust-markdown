@@ -103,6 +103,54 @@
             "out": [
                 "<ul>\n<li>item</li>\n<li>next</li>\n</ul>\n"
             ]
+        },
+        {
+            "id": "nest-zero-heading",
+            "out": [
+                "<p># Title</p>\n"
+            ]
+        },
+        {
+            "id": "nest-non-container-in-quote",
+            "out": [
+                "<blockquote>\n<p># Title</p>\n</blockquote>\n"
+            ]
+        },
+        {
+            "id": "default-nesting-disabled-bullets",
+            "out": [
+                "<p>- first\n- second\n- third</p>\n"
+            ]
+        },
+        {
+            "id": "delimiter-budget-at-limit",
+            "out": [
+                "<p><em><strong>a</strong></em></p>\n"
+            ]
+        },
+        {
+            "id": "delimiter-budget-exceeded",
+            "out": [
+                "<p><em>a</em> **b** *c*</p>\n"
+            ]
+        },
+        {
+            "id": "table-autocompletion-budget",
+            "out": [
+                "<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>first</td>\n<td></td>\n<td></td>\n</tr>\n</tbody>\n</table>\n"
+            ]
+        },
+        {
+            "id": "nest-zero-setext-and-rule",
+            "out": [
+                "<p>Title\n===</p>\n<p>---</p>\n"
+            ]
+        },
+        {
+            "id": "table-autocompletion-budget-zero",
+            "out": [
+                "<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>first</td>\n<td></td>\n<td>explicit</td>\n</tr>\n</tbody>\n</table>\n<table>\n<thead>\n<tr>\n<th>d</th>\n<th>e</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>second</td>\n<td>valid</td>\n</tr>\n</tbody>\n</table>\n"
+            ]
         }
     ]
 }

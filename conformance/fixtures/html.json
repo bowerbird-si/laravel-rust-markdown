@@ -121,6 +121,18 @@
             "out": [
                 "<p><a href=\"java%09script:x\">x</a> <a href=\"java%0Ascript:x\">y</a> <img src=\"java%0Dscript:x\" alt=\"z\" title=\"title\" /></p>\n"
             ]
+        },
+        {
+            "id": "comma-data-image",
+            "out": [
+                "<p><img src=\"data:image/png,abc\" alt=\"x\" /></p>\n"
+            ]
+        },
+        {
+            "id": "url-percent-and-brackets",
+            "out": [
+                "<p><a href=\"https://example.test/a%25zz%5Bb%5D%2f\">x</a> <img src=\"/i%25%5Bx%5D.png\" alt=\"y\" /></p>\n"
+            ]
         }
     ]
 }

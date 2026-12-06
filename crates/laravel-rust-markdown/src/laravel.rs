@@ -1,10 +1,13 @@
 //! Application configuration and bindings corresponding to PHP's service provider.
 
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::PathBuf,
+    sync::{Arc, OnceLock},
+};
 
 use laravel::{
     config::{Config, Env},
-    container::Registrar,
+    container::{Container, Registrar},
     foundation::ServiceProvider,
 };
 use oxblade_laravel::{BladeEngine, try_register_blade_extensions};
@@ -46,6 +49,27 @@ impl MarkdownViewConfig {
     }
 }
 
+/// Application Blade factory for sharing one engine between ordinary and Markdown views.
+///
+/// oxblade-laravel 0.3.4 does not expose the engine owned by its provider. Set this
+/// configuration instead of installing a separate `BladeServiceProvider` when you need
+/// compound Markdown views. The factory receives the final application configuration.
+///
+/// ```
+/// use laravel_rust_markdown::laravel::MarkdownBlade;
+/// use oxblade_laravel::BladeEngine;
+/// let blade = MarkdownBlade::new(|_| BladeEngine::new());
+/// ```
+#[derive(Clone)]
+pub struct MarkdownBlade(Arc<dyn Fn(&Config) -> BladeEngine + Send + Sync>);
+
+impl MarkdownBlade {
+    /// Build the application's Blade engine once and share it across view suffixes.
+    pub fn new(build: impl Fn(&Config) -> BladeEngine + Send + Sync + 'static) -> Self {
+        Self(Arc::new(build))
+    }
+}
+
 /// PHP's `MarkdownServiceProvider`. Services stay injectable when views are disabled.
 ///
 /// ```
@@ -61,11 +85,14 @@ impl MarkdownViewConfig {
 pub struct MarkdownServiceProvider;
 
 #[derive(Default, Clone)]
-struct Shared(Arc<std::sync::OnceLock<Arc<MarkdownConverter>>>);
+struct Shared {
+    converter: Arc<OnceLock<Arc<MarkdownConverter>>>,
+    blade: Arc<OnceLock<Arc<BladeEngine>>>,
+}
 
 impl Shared {
     fn converter(&self, config: &Config) -> Arc<MarkdownConverter> {
-        Arc::clone(self.0.get_or_init(|| {
+        Arc::clone(self.converter.get_or_init(|| {
             let mut env = Environment::new(config.get::<MarkdownConfig>().cloned().unwrap_or_default());
             if let Some(extensions) = config.get::<MarkdownExtensions>() {
                 for configure in &extensions.0 {
@@ -111,21 +138,48 @@ impl ServiceProvider for MarkdownServiceProvider {
         app.instance_as(Arc::clone(&converter));
         app.instance(CommonMarkDirective::new(Arc::clone(&converter)));
         app.instance_as(Arc::clone(&compiler));
-        if views {
-            // Validate and build the same registrations for the compound view engine.
-            let registrations = blade::register(
+        let blade = app.config().get::<MarkdownBlade>().map(|factory| {
+            let engine = (factory.0)(app.config());
+            if !views {
+                return Arc::new(engine);
+            }
+            // Build our loader-independent registrations once, then add them to the
+            // configured application engine without resetting its options or helpers.
+            let registrations = match blade::register(
                 oxblade::engine::Environment::builder(oxblade::loader::MemoryLoader::new()),
                 Arc::clone(&converter),
-            );
-            let blade = BladeEngine::new().extend(move |builder| match &registrations {
-                Ok(registrations) => builder.with_registrations_from(registrations),
-                Err(_) => builder,
-            });
-            let engine = Arc::new(blade::BladeCommonMarkEngine::new(blade, converter));
+            ) {
+                Ok(registrations) => registrations,
+                Err(error) => unreachable!("invalid fixed Markdown Blade registration: {error}"),
+            };
+            Arc::new(engine.extend(move |builder| builder.with_registrations_from(&registrations)))
+        });
+        if let Some(blade) = &blade {
+            app.instance_as(Arc::clone(blade));
+            app.views().engine("blade.html", Arc::clone(blade));
+        }
+        if views {
+            // The configured factory also works for synchronous view rendering before boot.
+            if let Some(blade) = blade {
+                let _ = shared.blade.set(blade);
+            }
+            let engine = Arc::new(blade::BladeCommonMarkEngine::configured(shared.blade, converter));
             app.views()
                 .engine("md", compiler)
                 .engine("md.blade.php", Arc::clone(&engine))
                 .engine("md.blade.html", engine);
         }
+    }
+
+    async fn boot(&self, app: &Container) -> laravel::Result<()> {
+        if let Some(shared) = app.config().get::<Shared>()
+            && shared.converter(app.config()).environment().config().views
+            && let Ok(blade) = app.resolve::<BladeEngine>().await
+        {
+            // This also accepts an application binding without requiring our factory.
+            // A plain Markdown or facade-only application doesn't need a Blade engine.
+            let _ = shared.blade.set(blade);
+        }
+        Ok(())
     }
 }

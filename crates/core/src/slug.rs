@@ -21,11 +21,16 @@ fn regex(pattern: &str) -> Regex {
 pub(crate) struct History(HashMap<String, usize>);
 
 impl History {
-    fn claim(&mut self, slug: String) -> String {
-        if let Some(&next) = self.0.get(&slug) {
+    fn claim(&mut self, slug: String, reserved: &[String]) -> String {
+        if let Some(next) = self
+            .0
+            .get(&slug)
+            .copied()
+            .or_else(|| reserved.contains(&slug).then_some(1))
+        {
             for number in next.. {
                 let candidate = format!("{slug}-{number}");
-                if !self.0.contains_key(&candidate) {
+                if !self.0.contains_key(&candidate) && !reserved.contains(&candidate) {
                     self.0.insert(slug, number.saturating_add(1));
                     self.0.insert(candidate.clone(), 1);
                     return candidate;
@@ -75,12 +80,12 @@ impl SlugNormalizer {
         };
         match config.unique {
             SlugUniqueness::None => slug,
-            SlugUniqueness::Document => document.claim(slug),
+            SlugUniqueness::Document => document.claim(slug, &config.reserved),
             SlugUniqueness::Environment => self
                 .0
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .claim(slug),
+                .claim(slug, &config.reserved),
         }
     }
 }

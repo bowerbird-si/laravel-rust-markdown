@@ -103,6 +103,18 @@
             "out": [
                 "<p>a | b</p>|<ul>~<li>| -+c | d</li>~</ul>\n"
             ]
+        },
+        {
+            "id": "fenced-code-language-prefixed",
+            "out": [
+                "<pre><code class=\"language-rust\">fn main() {}\n</code></pre>\n"
+            ]
+        },
+        {
+            "id": "image-alt-inline-html",
+            "out": [
+                "<p><img src=\"/img\" alt=\"a &lt;b&gt;bold&lt;/b&gt; and em\" /></p>\n"
+            ]
         }
     ]
 }
