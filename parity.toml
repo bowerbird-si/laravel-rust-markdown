@@ -5,7 +5,7 @@ schema = 1
 [upstream]
 package = "graham-campbell/markdown"
 version = "16.1.0"
-commit = "2f951f7cba4f2ab6af75b4b2821e93a81f6a70c0"     # the full commit SHA of that release
+commit = "2f951f7cba4f2ab6af75b4b2821e93a81f6a70c0"
 license = "MIT"
 url = "https://github.com/GrahamCampbell/Laravel-Markdown"
 
@@ -30,12 +30,123 @@ source = "self"
 level = "partial"
 verified = 2026-12-06
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of graham-campbell/markdown"
+id = "convert.core"
+upstream = "MarkdownConverter::convert renders CommonMark to RenderedContent with document and environment access"
 status = "planned"
 core = true
+
+[[ability]]
+id = "convert.tables"
+upstream = "Default TableExtension renders GFM pipe tables"
+status = "planned"
+core = true
+
+[[ability]]
+id = "config.html-input"
+upstream = "html_input option supports strip (default), escape (ENT_NOQUOTES), and allow"
+status = "planned"
+core = true
+
+[[ability]]
+id = "config.allow-unsafe-links"
+upstream = "allow_unsafe_links omits href on unsafe links and sets src=\"\" on unsafe images when false"
+status = "planned"
+core = true
+
+[[ability]]
+id = "config.renderer"
+upstream = "renderer block_separator, inner_separator, and soft_break options"
+status = "planned"
+core = true
+
+[[ability]]
+id = "config.commonmark"
+upstream = "commonmark enable_em, enable_strong, use_asterisk, use_underscore, and unordered_list_markers"
+status = "planned"
+
+[[ability]]
+id = "config.max-nesting-level"
+upstream = "max_nesting_level flattens deeper blocks to literal text, separate from hard resource caps"
+status = "planned"
+core = true
+
+[[ability]]
+id = "config.slug-normalizer"
+upstream = "slug_normalizer Unicode max_length (0 unlimited), prefix, and post-truncation uniqueness (document, environment, false)"
+status = "planned"
+
+[[ability]]
+id = "extensions.gfm"
+upstream = "Optional GFM extensions: Strikethrough, TaskList, Autolink, DisallowedRawHtml, GithubFlavoredMarkdown"
+status = "planned"
+core = true
+
+[[ability]]
+id = "extensions.heading-permalink"
+upstream = "Optional HeadingPermalinkExtension renders heading slugs and permalinks using SlugNormalizer"
+status = "planned"
+
+[[ability]]
+id = "extensions.smart-punct"
+upstream = "Optional SmartPunctExtension converts quotes, dashes, and ellipses"
+status = "planned"
+
+[[ability]]
+id = "extensions.footnote"
+upstream = "Optional FootnoteExtension renders footnotes"
+status = "planned"
+
+[[ability]]
+id = "extensions.custom-renderer"
+upstream = "Priority-ordered NodeRenderer hooks, fallthrough, default delegation, and config-supplied extensions"
+status = "planned"
+core = true
+
+[[ability]]
+id = "facade.application"
+upstream = "Markdown facade resolves the application's configured converter"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.block"
+upstream = "CommonMarkDirective and @markdown ... @endmarkdown block directive with indentation adjustment"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.inline"
+upstream = "@markdown($expr) inline Blade directive"
+status = "diverged"
+reason = "oxblade 0.3.4 cannot register one directive name as both inline and block; use {{ markdown($expr) }} for inline expressions and @markdown ... @endmarkdown for blocks."
+
+[[ability]]
+id = "views.markdown-compiler"
+upstream = "CommonMarkCompiler compiles and caches .md views with mtime invalidation and remains injectable when views=false"
+status = "planned"
+core = true
+
+[[ability]]
+id = "views.blade-markdown-engine"
+upstream = "BladeCommonMarkEngine resolves and evaluates .md.blade.* templates before Markdown conversion"
+status = "planned"
+core = true
+
+[[ability]]
+id = "views.php-markdown-engine"
+upstream = "PhpCommonMarkEngine evaluates .md.php templates before Markdown conversion"
+status = "diverged"
+reason = "Laravel for Rust does not execute PHP template files; .md and .md.blade.html / .md.blade.php views are supported natively."
+
+[[ability]]
+id = "service-provider"
+upstream = "MarkdownServiceProvider merges defaults, registers services unconditionally, and enables view integration when views=true"
+status = "planned"
+core = true
+
+[[ability]]
+id = "service-provider.publish-lumen"
+upstream = "Artisan config publishing and Lumen application configure() hook"
+status = "diverged"
+reason = "Laravel for Rust loads configuration directly through laravel::config::Config and does not include PHP Artisan vendor:publish or Lumen."
