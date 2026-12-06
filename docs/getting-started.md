@@ -70,4 +70,9 @@ Inside an ordinary Blade view, render a Markdown field with `{{ markdown(text) }
 
 Heading IDs are unique within each document by default. Keep that setting for a long-lived shared converter. Environment-wide uniqueness remembers every issued slug for the life of the environment and has no memory bound.
 
-Read [Security and limits](security.md) before rendering user-authored Markdown, or see [Migrating from PHP](migrating-from-php.md) to translate an existing configuration.
+## Next steps
+
+- [Cookbook](cookbook.md) — tested recipes for `Document` inspection, resource limits, Blade views, and shared engines.
+- [Migrating from PHP](migrating-from-php.md) — translate `graham-campbell/markdown` configuration, directives, and extensions.
+- [Security and limits](security.md) — configure `allow_unsafe_links`, `html_input`, and depth/byte limits for untrusted Markdown.
+- [Troubleshooting](troubleshooting.md) — look up `MarkdownError` variants and fix Blade, symlink, and limit issues.

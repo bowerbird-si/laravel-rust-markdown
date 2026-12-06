@@ -1,0 +1,88 @@
+# The package's home page on oss.bowerbird.si (read at a pinned commit). The docs overview is
+# docs/index.md. Keep claims in step with the README.
+
+tagline = "CommonMark rendering and Oxblade Markdown views for Laravel for Rust."
+lead = "Rust port of graham-campbell/markdown 16.1.0, checked against 70 fixtures from League CommonMark 2.10.11. Render CommonMark strings, inspect parsed blocks, register custom NodeRenderers, and embed `@markdown` blocks or `.md.blade.html` views in Oxblade."
+install = "cargo add laravel-rust-markdown"
+
+[[feature]]
+title = "Laravel Markdown defaults"
+text = "Checked against 70 PHP-generated fixtures from `graham-campbell/markdown` 16.1.0 and `league/commonmark` 2.10.11, with CommonMark and GFM tables enabled by default."
+
+[[feature]]
+title = "Oxblade directives and views"
+text = "Render `.md` and `.md.blade.html` views through Laravel's view finder, inline strings with `{{ markdown(text) }}`, and blocks with `@markdown ... @endmarkdown`."
+
+[[feature]]
+title = "Extensions and custom renderers"
+text = "Enable GFM, task lists, footnotes, smart punctuation, or heading permalinks via `Environment::add_extension`, and register priority-ordered `NodeRenderer` hooks."
+
+[[feature]]
+title = "Inspectable parsed documents"
+text = "Every conversion returns a rendered HTML result owning a read-only `Document` so callers can inspect `document().blocks()` without re-parsing."
+
+[[feature]]
+title = "Security and resource bounds"
+text = "Strip or escape raw HTML, block obfuscated unsafe link schemes with `allow_unsafe_links: false`, and enforce `max_input_bytes`, `max_parse_depth`, and `max_delimiters_per_line`."
+
+[[feature]]
+title = "Framework-free core crate"
+text = "Depend on `laravel-rust-markdown-core` directly for standalone CommonMark rendering and extensions with zero Laravel dependency."
+
+[[example]]
+title = "Convert CommonMark to HTML"
+text = "Render a Markdown string with Laravel Markdown defaults using `Markdown::convert_default`."
+lang = "rust"
+code = """
+use laravel_rust_markdown::{Markdown, MarkdownError};
+
+fn main() -> Result<(), MarkdownError> {
+    let html = Markdown::convert_default("# Hello\\n\\nA **CommonMark** document.")?;
+    print!("{html}");
+    Ok(())
+}
+"""
+
+[[example]]
+title = "Configure Laravel with safe bounds"
+text = "Register `MarkdownServiceProvider`, attach `MarkdownBlade` for compound views, and disable unsafe links on user-authored Markdown."
+lang = "rust"
+code = """
+use laravel::Application;
+use laravel_rust_markdown::{
+    Markdown, MarkdownConfig, MarkdownServiceProvider, laravel::MarkdownBlade,
+};
+use oxblade_laravel::BladeEngine;
+
+let app = Application::configure()
+    .with_providers(|providers| {
+        providers.add(MarkdownServiceProvider);
+    })
+    .with_config(|config, _| {
+        config.set(MarkdownBlade::new(|_| BladeEngine::new()));
+        config.set(MarkdownConfig {
+            allow_unsafe_links: false,
+            max_input_bytes: Some(128 * 1024),
+            ..Default::default()
+        });
+    })
+    .create();
+
+let html = Markdown::convert(&app, "# Release notes").await?;
+"""
+
+[[example]]
+title = "Render Markdown in Oxblade views"
+text = "Use `{{ markdown(text) }}` for inline fields and `@markdown ... @endmarkdown` for multi-line blocks inside `.blade.html` templates."
+lang = "blade"
+code = """
+<article>
+    {{ markdown(summary) }}
+
+    @markdown
+        ## Terms
+
+        Read the **whole document**.
+    @endmarkdown
+</article>
+"""

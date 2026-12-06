@@ -2,6 +2,42 @@
 
 Map Laravel Markdown configuration, its view engines, and its facade to Rust, then check the differences before migrating templates.
 
+## Before and after
+
+PHP (`graham-campbell/markdown`):
+
+```php
+// Controller / service
+$html = Markdown::convert('# Heading')->getContent();
+
+// Blade view
+@markdown($summary)
+@markdown
+    ## Terms
+    Read the **whole document**.
+@endmarkdown
+```
+
+Rust (`laravel-rust-markdown`):
+
+```rust
+use laravel_rust_markdown::Markdown;
+
+let html = Markdown::convert(&app, "# Heading").await?.into_content();
+```
+
+```blade
+{{-- Oxblade view (.blade.html) --}}
+{{ markdown(summary) }}
+@markdown
+    ## Terms
+
+    Read the **whole document**.
+@endmarkdown
+```
+
+## API and directive mapping
+
 | PHP | Rust |
 | --- | --- |
 | `Markdown::convert($text)->getContent()` | `Markdown::convert(&app, text).await?.content()` |
@@ -46,4 +82,11 @@ League’s `slug_normalizer.reserved` maps to the Rust list of already-normalize
 - **Anonymous footnotes.** Named notes use their explicit labels. For `^[...]`, Comrak generates numbered IDs such as `__inline_1` and parses markup in the note. League uses slugs derived from the text and renders the note body literally.
 - **Unsafe link filtering.** Rust also blocks obfuscated unsafe schemes that PHP leaves percent-encoded, including a leading encoded space or embedded encoded ASCII controls.
 
-See [Security and limits](security.md) for safety settings, or [the parity matrix](../parity.toml) for exact evidence.
+See [Security and limits](security.md) for safety settings, or [the parity matrix](https://github.com/bowerbird-si/laravel-rust-markdown/blob/main/parity.toml) for exact evidence.
+
+## Next steps
+
+- [Getting started](getting-started.md) — install the crate, register `MarkdownServiceProvider`, and wire Oxblade views.
+- [Cookbook](cookbook.md) — tested recipes for documents, bounds, and shared Blade engines.
+- [Security and limits](security.md) — unsafe links, raw HTML, and resource ceilings.
+- [Troubleshooting](troubleshooting.md) — `MarkdownError` variants and common migration pitfalls.

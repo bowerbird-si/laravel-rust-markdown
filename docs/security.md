@@ -12,4 +12,10 @@ A finite `max_delimiters_per_line` counts all potential delimiter bytes (`*`, `_
 
 Keep source and compiled directories under the control of the application. Do not mount either directory where a user can replace templates or cache entries. If a compiled view does not appear, check that the source is inside a configured root and the application can write the compiled directory. The compiler rejects symlinks in source paths, cache directories, and cache entries. It opens directory components and regular files through confined handles. Cache files are disposable.
 
-Report vulnerabilities through the [security policy](../SECURITY.md).
+Report vulnerabilities through the [security policy](https://github.com/bowerbird-si/laravel-rust-markdown/blob/main/SECURITY.md).
+
+## Next steps
+
+- [Getting started](getting-started.md) — configure `MarkdownConfig` and `MarkdownBlade` on your Laravel app.
+- [Cookbook](cookbook.md) — tested recipes for byte/depth caps and safe defaults.
+- [Troubleshooting](troubleshooting.md) — `InputTooLarge`, `NestingLimitExceeded`, `DelimiterLimitExceeded`, and symlink errors.
