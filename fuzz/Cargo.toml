@@ -1,0 +1,22 @@
+[package]
+name = "laravel-rust-markdown-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+laravel-rust-markdown-core = { path = "../crates/core" }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "convert_markdown"
+path = "fuzz_targets/convert_markdown.rs"
+test = false
+doc = false
+bench = false

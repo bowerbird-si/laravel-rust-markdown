@@ -9,7 +9,7 @@ Map Laravel Markdown configuration, its view engines, and its facade to Rust, th
 | `config('markdown')` | `MarkdownConfig` in the application's typed configuration |
 | `CommonMarkDirective::render($text)` | `directive.render(text)?` |
 | `@markdown ... @endmarkdown` | `@markdown ... @endmarkdown` |
-| `@markdown($text)` | `{{ markdown($text) }}` |
+| `@markdown($text)` | `{{ markdown(text) }}` |
 | `view('article', $data)` | Laravel for Rust's view finder, with `.md`, `.md.blade.html`, or `.md.blade.php` |
 | `$environment->addRenderer(..., 10)` | `environment.add_renderer(kind, renderer, 10)` |
 
@@ -32,7 +32,7 @@ Use `Environment::add_extension` for custom registrations or `MarkdownExtensions
 
 ## Deliberate differences
 
-- **Inline Blade.** oxblade cannot use the same name for a block and inline directive. Use `{{ markdown($text) }}` for an expression. The block rejects a bare deferred `@parent`.
+- **Inline Blade.** oxblade cannot use the same name for a block and inline directive. Use `{{ markdown(text) }}` for an expression. The block rejects a bare deferred `@parent`.
 - **PHP views.** Laravel for Rust does not execute PHP. Convert `.md.php` files to plain Markdown or a supported Blade template.
 - **Configuration publishing.** Set `MarkdownConfig` in the app. There is no Artisan `vendor:publish` command or Lumen setup.
 - **CommonMark delimiters.** Only the standard unordered list markers can be selected. With strong emphasis disabled, `***x***` renders as `<em>**x**</em>` instead of literal `***x***`. Keep both emphasis modes enabled if you depend on PHP's mixed-run parsing.

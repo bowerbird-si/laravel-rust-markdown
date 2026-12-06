@@ -51,14 +51,14 @@ Use `Markdown::convert(&app, input).await?` to share those settings outside a te
 Save this view as `resources/views/article.md.blade.html`.
 
 ```blade
-# {{ $title }}
+# {{ title }}
 
-Published by **{{ $author }}**.
+Published by **{{ author }}**.
 ```
 
 Render `article` through Laravel's existing view finder and pass `title` and `author` as view data. The engine evaluates Blade first and parses its rendered text as Markdown. For plain `.md` views, template data is not interpolated. The compiler stores the generated HTML under a hash in the application's compiled directory.
 
-Inside an ordinary Blade view, render a Markdown field with `{{ markdown($text) }}` or write a block.
+Inside an ordinary Blade view, render a Markdown field with `{{ markdown(text) }}` or write a block.
 
 ```blade
 @markdown

@@ -136,7 +136,7 @@ tests = ["conformance/cases/directive.json#dir", "conformance/cases/directive.js
 id = "directive.inline"
 upstream = "@markdown($expr) inline Blade directive"
 status = "diverged"
-reason = "oxblade 0.3.4 cannot register one directive name as both inline and block; use {{ markdown($expr) }} for inline expressions and @markdown ... @endmarkdown for blocks."
+reason = "oxblade 0.3.4 cannot register one directive name as both inline and block; use {{ markdown(expr) }} for inline expressions and @markdown ... @endmarkdown for blocks."
 tests = ["crates/laravel-rust-markdown/tests/integration.rs::directive_indentation_and_inline_helper"]
 
 [[ability]]

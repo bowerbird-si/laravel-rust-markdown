@@ -47,7 +47,7 @@ Every ability is listed in [`parity.toml`](parity.toml), with the tests that cov
 
 ## Differences from PHP
 
-- Use `{{ markdown($text) }}` for the inline Blade form and `@markdown ... @endmarkdown` for blocks.
+- Use `{{ markdown(text) }}` for the inline Blade form and `@markdown ... @endmarkdown` for blocks.
 - Laravel for Rust does not execute `.md.php` templates or provide Artisan config publishing and Lumen integration.
 - CommonMark bullet markers are limited to `-`, `+`, and `*`. Disabled emphasis options do not reproduce PHP's parser rules for mixed runs.
 - With unsafe links disabled, Rust additionally rejects unsafe URL schemes obscured by encoded spaces or controls.
@@ -68,7 +68,7 @@ if you allow raw HTML.
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-13 tests · 54 PHP fixtures (counted by `kit readme`)
+13 tests · 54 PHP fixtures · 1 fuzz target (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

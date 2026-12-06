@@ -103,8 +103,8 @@ fn directive_indentation_and_inline_helper() -> TestResult {
             "bad",
             "<div>\n    @markdown\n    foo\n\n  baz\n    @endmarkdown\n</div>\n",
         )
-        .view("qux", "@markdown\n# {{ $title }}\n@endmarkdown")
-        .view("inline", "{{ markdown($text) }}");
+        .view("qux", "@markdown\n# {{ title }}\n@endmarkdown")
+        .view("inline", "{{ markdown(text) }}");
     let env = blade::register(Blade::builder(loader), Arc::new(MarkdownConverter::default()))?.build();
     assert_eq!(
         env.render_json("dir", &json!({}))?,
@@ -209,10 +209,10 @@ async fn laravel_finds_markdown_views_and_passes_data() -> TestResult {
     let views = tmp.path().join("views");
     fs::create_dir(&views)?;
     fs::write(views.join("plain.md"), "# Test")?;
-    fs::write(views.join("html.md.blade.html"), "# {{ $title }}")?;
-    fs::write(views.join("php.md.blade.php"), "# {{ $title }}")?;
+    fs::write(views.join("html.md.blade.html"), "# {{ title }}")?;
+    fs::write(views.join("php.md.blade.php"), "# {{ title }}")?;
     fs::write(views.join("unsupported.md.php"), "# <?= $title ?>")?;
-    fs::write(views.join("directive.blade.html"), "{{ markdown($text) }}")?;
+    fs::write(views.join("directive.blade.html"), "{{ markdown(text) }}")?;
     let cache = tmp.path().join("compiled");
     let view_settings = MarkdownViewConfig {
         view_roots: vec![views.clone()],
@@ -234,7 +234,7 @@ async fn laravel_finds_markdown_views_and_passes_data() -> TestResult {
             config.namespace("sample", views);
         })
         .create();
-    app.boot().await?;
+    app.boot().await.map_err(|err| err.to_string())?;
     app.scope(async || -> TestResult {
         let oracle: serde_json::Value =
             serde_json::from_str(include_str!("../../../conformance/fixtures/views.json"))?;
@@ -267,7 +267,10 @@ async fn laravel_finds_markdown_views_and_passes_data() -> TestResult {
         );
         for (name, data, expected) in cases {
             assert_eq!(
-                laravel::view::view(name, data).render()?.as_str(),
+                laravel::view::view(name, data)
+                    .render()
+                    .map_err(|err| err.to_string())?
+                    .as_str(),
                 expected,
                 "{name}"
             );
