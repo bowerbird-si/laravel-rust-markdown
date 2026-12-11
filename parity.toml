@@ -165,7 +165,7 @@ tests = ["crates/laravel-rust-markdown/tests/integration.rs::rejects_bare_deferr
 id = "directive.inline"
 upstream = "@markdown($expr) inline Blade directive"
 status = "diverged"
-reason = "oxblade 0.3.4 cannot register one directive name as both inline and block; use {{ markdown(expr) }} for inline expressions and @markdown ... @endmarkdown for blocks."
+reason = "oxblade 0.6 cannot register one directive name as both inline and block; use {{ markdown(expr) }} for inline expressions and @markdown ... @endmarkdown for blocks."
 tests = ["crates/laravel-rust-markdown/tests/integration.rs::directive_indentation_and_inline_helper"]
 
 [[ability]]
@@ -178,10 +178,9 @@ tests = ["conformance/cases/views.json#plain-md", "crates/laravel-rust-markdown/
 [[ability]]
 id = "views.blade-markdown-engine"
 upstream = "BladeCommonMarkEngine resolves and evaluates .md.blade.* templates before Markdown conversion"
-status = "diverged"
-reason = "oxblade-laravel 0.3.4 does not expose the engine created by its stock provider. Bind the application engine in the container or supply a MarkdownBlade factory for ordinary and compound Blade views."
+status = "covered"
 core = true
-tests = ["conformance/cases/views.json#blade-md", "crates/laravel-rust-markdown/tests/integration.rs::compound_views_can_use_an_engine_bound_by_the_application", "crates/laravel-rust-markdown/tests/integration.rs::laravel_finds_markdown_views_and_passes_data"]
+tests = ["conformance/cases/views.json#blade-md", "crates/laravel-rust-markdown/tests/integration.rs::compound_views_can_use_an_engine_bound_by_the_application", "crates/laravel-rust-markdown/tests/integration.rs::compound_views_share_the_stock_providers_blade_engine", "crates/laravel-rust-markdown/tests/integration.rs::laravel_finds_markdown_views_and_passes_data"]
 
 [[ability]]
 id = "views.php-markdown-engine"
