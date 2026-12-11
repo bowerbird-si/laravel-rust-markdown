@@ -3,7 +3,7 @@
 
 tagline = "CommonMark rendering and Oxblade Markdown views for Laravel for Rust."
 lead = "Rust port of graham-campbell/markdown 16.1.0, checked against 70 fixtures from League CommonMark 2.10.11. Render CommonMark strings, inspect parsed blocks, register custom NodeRenderers, and embed `@markdown` blocks or `.md.blade.html` views in Oxblade."
-install = "cargo add laravel-rust-markdown"
+install = "cargo add laravel-rust-markdown@0.2"
 
 [[feature]]
 title = "Laravel Markdown defaults"
@@ -11,7 +11,7 @@ text = "Checked against 70 PHP-generated fixtures from `graham-campbell/markdown
 
 [[feature]]
 title = "Oxblade directives and views"
-text = "Render `.md` and `.md.blade.html` views through Laravel's view finder, inline strings with `{{ markdown(text) }}`, and blocks with `@markdown ... @endmarkdown`."
+text = "The adapter requires `laravel-rust` 0.3, `oxblade` 0.6, and `oxblade-laravel` 0.6. Render `.md` and `.md.blade.html` views through Laravel's view finder, inline strings with `{{ markdown(text) }}`, and blocks with `@markdown ... @endmarkdown`."
 
 [[feature]]
 title = "Extensions and custom renderers"

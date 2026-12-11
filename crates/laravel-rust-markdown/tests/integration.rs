@@ -392,3 +392,40 @@ async fn compound_views_can_use_an_engine_bound_by_the_application() -> TestResu
     })
     .await
 }
+
+#[tokio::test]
+async fn compound_views_share_the_stock_providers_blade_engine() -> TestResult {
+    let tmp = tempfile::tempdir()?;
+    fs::write(
+        tmp.path().join("ordinary.blade.html"),
+        "<h1>{{ greeting() }}</h1>",
+    )?;
+    fs::write(tmp.path().join("compound.md.blade.html"), "# {{ greeting() }}")?;
+    let views = tmp.path().to_owned();
+    let app = Application::configure()
+        .with_providers(|providers| {
+            providers.add(MarkdownServiceProvider);
+            providers.add(BladeServiceProvider::new(|_| {
+                BladeEngine::new().helper("greeting", Arc::new(|_| Ok(Value::string("Shared engine"))))
+            }));
+        })
+        .with_views(move |config, _| {
+            config.namespace("sample", views);
+        })
+        .create();
+    app.boot().await.map_err(|err| err.to_string())?;
+    app.scope(async || -> TestResult {
+        for name in ["sample::ordinary", "sample::compound"] {
+            assert_eq!(
+                laravel::view::view(name, ())
+                    .render()
+                    .map_err(|err| err.to_string())?
+                    .as_str()
+                    .trim_end(),
+                "<h1>Shared engine</h1>"
+            );
+        }
+        Ok(())
+    })
+    .await
+}

@@ -73,7 +73,7 @@ League’s `slug_normalizer.reserved` maps to the Rust list of already-normalize
 ## Deliberate differences
 
 - **Inline Blade.** oxblade cannot use the same name for a block and inline directive. Use `{{ markdown(text) }}` for an expression. The block rejects a bare deferred `@parent`.
-- **Compound Blade views.** Bind your configured `BladeEngine` in the container if you already manage its registration, or use `MarkdownBlade` in place of a separate stock `BladeServiceProvider` for these suffixes. Its factory builds one Blade engine for ordinary and compound views. oxblade-laravel 0.3.4 does not expose the engine from its provider, and its provider-specific boot hooks do not run on the factory path. Configure helpers, directives and options on the factory’s engine and namespaces through Laravel’s view configuration.
+- **Compound Blade views.** Use a stock `BladeServiceProvider` that returns a `BladeEngine`. After boot, compound views use that engine. If you already manage the engine yourself, bind it in the container. Use `MarkdownBlade` instead if you need synchronous rendering before boot. The stock provider’s boot hooks do not run on that path.
 - **PHP views.** Laravel for Rust does not execute PHP. Convert `.md.php` files to plain Markdown or a supported Blade template.
 - **Configuration publishing.** Set `MarkdownConfig` in the app. There is no Artisan `vendor:publish` command or Lumen setup.
 - **CommonMark delimiters.** Only the standard unordered list markers can be selected. With strong emphasis disabled, `***x***` renders as `<em>**x**</em>` instead of literal `***x***`. Keep both emphasis modes enabled if you depend on PHP's mixed-run parsing.

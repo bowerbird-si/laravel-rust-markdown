@@ -6,6 +6,38 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+### Changed
+
+- **Breaking:** the Laravel adapter requires `laravel-rust` 0.3 and uses `oxblade` 0.6 and `oxblade-laravel` 0.6. The core crate remains framework-free.
+
+### Migration from 0.1
+
+Update your adapter dependency and Laravel version together. If your application declares Blade dependencies directly, update those to 0.6 as well. If you depend directly on `laravel-rust-markdown-core`, use version 0.2.
+
+Before:
+
+```toml
+[dependencies]
+laravel-rust-markdown = "0.1"
+laravel-rust = "0.2"
+oxblade = "0.3.4"
+oxblade-laravel = "0.3.4"
+```
+
+After:
+
+```toml
+[dependencies]
+laravel-rust-markdown = "0.2"
+laravel-rust = "0.3"
+oxblade = "0.6"
+oxblade-laravel = "0.6"
+```
+
+A stock `BladeServiceProvider` that builds a `BladeEngine` now shares it with compound Markdown views after application boot. Existing `MarkdownBlade` configuration still works.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

@@ -19,6 +19,11 @@ allow = ["Unicode-DFS-2016"]
 name = "webpki-root-certs"
 allow = ["CDLA-Permissive-2.0"]
 
+# Oxblade uses xxhash-rust under the Boost Software License.
+[[licenses.exceptions]]
+crate = "xxhash-rust"
+allow = ["BSL-1.0"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
@@ -27,7 +32,6 @@ wildcards = "deny"
 # These exceptions only affect duplicate-version reporting, not advisories,
 # licenses or sources. A new locked version reopens the duplicate check.
 skip = [
-    { name = "comrak", version = "=0.57.0", reason = "Required by oxblade through laravel-rust-format-core" },
     { name = "getrandom", version = "=0.2.17", reason = "Required by ring in the framework TLS stack" },
     { name = "getrandom", version = "=0.3.4", reason = "Required by rand 0.9 and ulid" },
     { name = "io-lifetimes", version = "=2.0.4", reason = "Required by the cap-std stack" },

@@ -51,9 +51,10 @@ impl MarkdownViewConfig {
 
 /// Application Blade factory for sharing one engine between ordinary and Markdown views.
 ///
-/// oxblade-laravel 0.3.4 does not expose the engine owned by its provider. Set this
-/// configuration instead of installing a separate `BladeServiceProvider` when you need
-/// compound Markdown views. The factory receives the final application configuration.
+/// Use this instead of a separate `BladeServiceProvider` when you need synchronous
+/// rendering before application boot. The factory receives the final application
+/// configuration. After boot, a stock provider that builds a `BladeEngine` also
+/// shares it with compound Markdown views.
 ///
 /// ```
 /// use laravel_rust_markdown::laravel::MarkdownBlade;

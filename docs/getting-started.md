@@ -22,7 +22,7 @@ The example renders a heading and a paragraph. The returned value also owns a re
 
 ## Laravel and Blade
 
-Add `MarkdownServiceProvider` to your provider list. Set `MarkdownBlade` to build one configured Blade engine for both ordinary and compound Markdown views. If you only need the directive or helper in ordinary Blade views, you can keep oxblade-laravel’s stock provider instead.
+Add `MarkdownServiceProvider` to your provider list. A stock `BladeServiceProvider` that builds a `BladeEngine` shares it across ordinary and compound Markdown views after boot. To render synchronously before boot, use `MarkdownBlade` instead, as shown below.
 
 ```rust
 use laravel::Application;

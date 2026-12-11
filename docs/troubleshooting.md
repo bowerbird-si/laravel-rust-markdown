@@ -28,7 +28,7 @@ Look up every `MarkdownError` variant and resolve common issues with Oxblade dir
 
 **Symptom:** Custom helpers, directives, or components registered on `BladeServiceProvider` are missing when rendering a `.md.blade.html` view.
 
-**Cause:** `oxblade-laravel` 0.3.4 does not expose the `BladeEngine` owned by its stock `BladeServiceProvider`, so `MarkdownServiceProvider` cannot reuse it automatically.
+**Cause:** The application has not booted yet, or there is no container binding for `BladeEngine`. The stock `BladeServiceProvider` binds it when its factory returns a `BladeEngine`, and Markdown resolves it at boot.
 
 **Fix:** Configure `MarkdownBlade::new(|_| ...)` in `with_config` to build one shared `BladeEngine` for both ordinary and compound views, or bind your `Arc<BladeEngine>` directly in the container with `services.instance_as(engine)` and attach it via `with_views`. See [Getting started](getting-started.md#laravel-and-blade) and [Cookbook](cookbook.md#bound-blade-engine).
 
