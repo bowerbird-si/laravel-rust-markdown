@@ -80,6 +80,7 @@ The Laravel adapter requires `laravel-rust` 0.3. Blade integration uses `oxblade
 <!-- kit:related -->
 ## Related packages
 
+- [`laravel-go-markdown`](https://github.com/bowerbird-si/laravel-go-markdown): the Go version of this package.
 - [`laravel-rust-purifier`](https://github.com/bowerbird-si/laravel-rust-purifier) ([docs](https://oss.bowerbird.si/purifier/)): sanitize HTML rendered from untrusted Markdown.
 - [`oxblade`](https://github.com/bowerbird-si/oxblade) ([docs](https://oss.bowerbird.si/oxblade/)): render Blade templates and Markdown directives.
 - [`oxblade-icons`](https://github.com/bowerbird-si/oxblade-icons) ([docs](https://oss.bowerbird.si/oxblade-icons/)): use SVG icon components in Blade views.
