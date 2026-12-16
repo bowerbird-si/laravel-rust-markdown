@@ -6,6 +6,12 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-16
+
+### Changed
+
+- Reworded unsafe-link filtering notes in `parity.toml` and `docs/migrating-from-php.md` to describe Rust behaviour neutrally.
+
 ## [0.2.0] - 2026-12-11
 
 ### Changed

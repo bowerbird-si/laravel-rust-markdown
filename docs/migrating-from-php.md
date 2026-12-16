@@ -80,7 +80,7 @@ League’s `slug_normalizer.reserved` maps to the Rust list of already-normalize
 - **Soft nesting.** Rust leaves headings, thematic breaks, quotes and lists as text at the supported depth boundary. Comrak can still recognize fenced code, indented code, raw HTML blocks, tables and footnote definitions where PHP suppresses those block starts. It also does not model League’s depth check on an already-open paragraph that a new block would interrupt.
 - **Delimiter budgets.** League charges eligible delimiter runs during inline parsing and ignores later runs when the budget is spent. Rust counts potential delimiter bytes, including in literal regions, and returns `MarkdownError::DelimiterLimitExceeded` before parsing if the line exceeds the setting.
 - **Anonymous footnotes.** Named notes use their explicit labels. For `^[...]`, Comrak generates numbered IDs such as `__inline_1` and parses markup in the note. League uses slugs derived from the text and renders the note body literally.
-- **Unsafe link filtering.** Rust also blocks obfuscated unsafe schemes that PHP leaves percent-encoded, including a leading encoded space or embedded encoded ASCII controls.
+- **Unsafe link filtering.** When `allow_unsafe_links` is `false`, Rust blocks unsafe URL schemes, including ones with encoded leading spaces or embedded encoded ASCII controls.
 
 See [Security and limits](security.md) for safety settings, or [the parity matrix](https://github.com/bowerbird-si/laravel-rust-markdown/blob/main/parity.toml) for exact evidence.
 

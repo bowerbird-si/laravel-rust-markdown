@@ -1915,7 +1915,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-markdown"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
@@ -1933,7 +1933,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-markdown-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "comrak",
  "regex",

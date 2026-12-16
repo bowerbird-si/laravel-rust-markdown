@@ -205,5 +205,5 @@ reason = "Laravel for Rust loads configuration directly through laravel::config:
 id = "config.obfuscated-unsafe-links"
 upstream = "Unsafe scheme filtering on links and images with encoded leading spaces or control characters"
 status = "diverged"
-reason = "Rust blocks obfuscated schemes that League leaves percent-encoded, including leading spaces and embedded ASCII controls."
+reason = "Blocks unsafe URL schemes, including ones with encoded leading spaces or embedded ASCII controls."
 tests = ["conformance/cases/html.json#unsafe-entity", "conformance/cases/html.json#unsafe-controls"]
