@@ -11,7 +11,7 @@ text = "Checked against 70 PHP-generated fixtures from `graham-campbell/markdown
 
 [[feature]]
 title = "Oxblade directives and views"
-text = "The adapter requires `laravel-rust` 0.3, `oxblade` 0.6, and `oxblade-laravel` 0.6. Render `.md` and `.md.blade.html` views through Laravel's view finder, inline strings with `{{ markdown(text) }}`, and blocks with `@markdown ... @endmarkdown`."
+text = "The adapter requires `laravel-rust` 0.4, `oxblade` 0.7, and `oxblade-laravel` 0.6. Render `.md` and `.md.blade.html` views through Laravel's view finder, inline strings with `{{ markdown(text) }}`, and blocks with `@markdown ... @endmarkdown`."
 
 [[feature]]
 title = "Extensions and custom renderers"

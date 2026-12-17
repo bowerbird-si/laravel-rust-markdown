@@ -15,7 +15,7 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust-markdown = "0.2"
+laravel-rust-markdown = "0.3"
 ```
 
 ```rust
@@ -64,13 +64,13 @@ if you allow raw HTML.
 
 ## Compatibility
 
-The Laravel adapter requires `laravel-rust` 0.3. Blade integration uses `oxblade` and `oxblade-laravel` 0.6.
+The Laravel adapter requires `laravel-rust` 0.4. Blade integration uses `oxblade` and `oxblade-laravel` 0.6.
 
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
 | `laravel-rust-markdown-core` | none | — | — | 1.99 |
-| `laravel-rust-markdown` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-markdown` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
