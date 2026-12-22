@@ -1,7 +1,7 @@
 # laravel-rust-markdown
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-markdown/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-markdown/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-markdown?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-markdown) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-markdown?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-markdown) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2070%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-markdown/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-markdown/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-markdown?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-markdown) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-markdown?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-markdown) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2070%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Rust port of [`graham-campbell/markdown`](https://github.com/GrahamCampbell/Laravel-Markdown): CommonMark Markdown rendering and Blade integration for Laravel for Rust. Community package, not affiliated with Laravel.
@@ -9,13 +9,13 @@ Rust port of [`graham-campbell/markdown`](https://github.com/GrahamCampbell/Lara
 It aims to produce the same output as the PHP package on Laravel for Rust, and is tested against fixtures
 that PHP itself generates.
 
-**Status:** alpha (`0.2.0`).
+**Status:** alpha (`0.4.0`).
 
 ## Quick start
 
 ```toml
 [dependencies]
-laravel-rust-markdown = "0.3"
+laravel-rust-markdown = "0.4"
 ```
 
 ```rust
@@ -64,13 +64,13 @@ if you allow raw HTML.
 
 ## Compatibility
 
-The Laravel adapter requires `laravel-rust` 0.4. Blade integration uses `oxblade` and `oxblade-laravel` 0.6.
+The Laravel adapter requires `laravel-rust` 0.5. Blade integration uses `oxblade` and `oxblade-laravel` 0.8.
 
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
 | `laravel-rust-markdown-core` | none | — | — | 1.99 |
-| `laravel-rust-markdown` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
+| `laravel-rust-markdown` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
