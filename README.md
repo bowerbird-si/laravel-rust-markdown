@@ -9,13 +9,13 @@ Rust port of [`graham-campbell/markdown`](https://github.com/GrahamCampbell/Lara
 It aims to produce the same output as the PHP package on Laravel for Rust, and is tested against fixtures
 that PHP itself generates.
 
-**Status:** alpha (`0.4.0`).
+**Status:** alpha (`0.5.0`).
 
 ## Quick start
 
 ```toml
 [dependencies]
-laravel-rust-markdown = "0.4"
+laravel-rust-markdown = "0.5"
 ```
 
 ```rust
@@ -64,13 +64,13 @@ if you allow raw HTML.
 
 ## Compatibility
 
-The Laravel adapter requires `laravel-rust` 0.5. Blade integration uses `oxblade` and `oxblade-laravel` 0.8.
+The Laravel adapter requires `laravel-rust` 0.7. Blade integration uses `oxblade` and `oxblade-laravel` 0.9.
 
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
 | `laravel-rust-markdown-core` | none | — | — | 1.99 |
-| `laravel-rust-markdown` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
+| `laravel-rust-markdown` | `laravel-rust` 0.7 | 0.7.0 | 0.7.0 | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
